@@ -1,158 +1,164 @@
-import React, { useContext, useState, useEffect } from 'react';
+import React, { useContext, useState, useRef, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { LocationContext } from '../context/LocationContext';
 import { AuthContext } from '../context/AuthContext';
-import { Search, MapPin, Bell, Sun, Moon, LogOut, User, Gift, Percent, Calendar, Briefcase, ChevronDown } from 'lucide-react';
-import { events } from '../data/eventsData';
 
 const Header = () => {
   const { selectedCity, setIsLocationModalOpen } = useContext(LocationContext);
-  const { user, logout, openAuthModal, notifications, markAllNotificationsRead } = useContext(AuthContext);
-  
+  const {
+    user,
+    logout,
+    openAuthModal,
+    notifications,
+    markAllNotificationsRead,
+    theme,
+    toggleTheme,
+  } = useContext(AuthContext);
+
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
-  const [theme, setTheme] = useState(() => {
-    return localStorage.getItem('theme') || 'light';
-  });
-  const [dateTimeStr, setDateTimeStr] = useState('');
-  
+  const [showProfileMenu, setShowProfileMenu] = useState(false);
+
   const navigate = useNavigate();
+  const notifRef = useRef(null);
+  const profileRef = useRef(null);
 
-  // Clock in subheader (matching image 2 & 4 style)
   useEffect(() => {
-    const updateDateTime = () => {
-      const now = new Date();
-      const timeStr = now.toLocaleTimeString('en-US', { hour12: true, hour: '2-digit', minute: '2-digit' });
-      const dateStr = now.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
-      const dayStr = now.toLocaleDateString('en-US', { weekday: 'short' });
-      setDateTimeStr(`${timeStr} | ${dateStr}, ${dayStr}`);
+    const handleClickOutside = (e) => {
+      if (notifRef.current && !notifRef.current.contains(e.target)) {
+        setShowNotifications(false);
+      }
+      if (profileRef.current && !profileRef.current.contains(e.target)) {
+        setShowProfileMenu(false);
+      }
     };
-    
-    updateDateTime();
-    const interval = setInterval(updateDateTime, 1000);
-    return () => clearInterval(interval);
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
-
-  // Theme synchronization
-  useEffect(() => {
-    if (theme === 'dark') {
-      document.documentElement.classList.add('dark');
-      document.body.classList.add('dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-      document.body.classList.remove('dark');
-    }
-    localStorage.setItem('theme', theme);
-  }, [theme]);
-
-  const toggleTheme = () => {
-    setTheme(theme === 'light' ? 'dark' : 'light');
-  };
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
     if (searchQuery.trim()) {
-      navigate(`/events?search=${encodeURIComponent(searchQuery)}`);
+      navigate(`/events?search=${encodeURIComponent(searchQuery.trim())}`);
+      setIsSearchOpen(false);
+    } else {
+      navigate('/events');
+      setIsSearchOpen(false);
     }
   };
 
-  const unreadCount = notifications.filter(n => !n.read).length;
+  const unreadCount = notifications.filter((n) => !n.read).length;
 
   return (
-    <header className="bg-white dark:bg-slate-900 border-b border-slate-100 dark:border-slate-800 transition duration-300 w-full z-40 relative">
-      {/* Top Header Section */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-4">
-        {/* Logo */}
-        <Link to="/" className="flex items-center gap-2 shrink-0">
-          <div className="w-10 h-10 rounded-full brand-gradient flex items-center justify-center text-white font-bold text-2xl shadow-md shadow-brand-orange/20 select-none">
-            e
-          </div>
-          <div className="flex flex-col">
-            <span className="text-xl sm:text-2xl font-black font-display tracking-tight text-slate-800 dark:text-slate-100">
-              Events<span className="text-brand-orange">Ghuru</span>
-            </span>
-            <span className="text-[9px] text-slate-400 font-semibold tracking-wider uppercase select-none leading-none -mt-1">
-              Experience events like never before
-            </span>
-          </div>
-        </Link>
+    <header className="fixed top-0 w-full z-50 pt-safe bg-surface/85 dark:bg-surface-dark/85 backdrop-blur-xl shadow-[0_1px_8px_rgba(15,23,42,0.04)] dark:shadow-[0_1px_8px_rgba(0,0,0,0.3)] transition-colors">
+      <div className="max-w-7xl mx-auto h-16 px-margin lg:px-margin-desktop flex items-center justify-between gap-space-sm">
+        {/* Left: Logo + City Pill */}
+        <div className="flex items-center gap-space-sm min-w-0">
+          <Link to="/" className="flex items-center gap-space-xs shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-gradient-start via-gradient-mid to-gradient-end flex items-center justify-center shadow-md shadow-gradient-mid/20">
+              <span className="material-symbols-outlined text-white text-[20px]">
+                confirmation_number
+              </span>
+            </div>
+            <div className="flex flex-col">
+              <span className="font-headline-md text-headline-md leading-none text-on-surface dark:text-white tracking-tight font-extrabold">
+                Events<span className="text-primary-container">Ghuru</span>
+              </span>
+              <span className="font-label-badge text-label-badge text-text-muted dark:text-slate-400 tracking-widest uppercase">
+                Live Experiences
+              </span>
+            </div>
+          </Link>
 
-        {/* Center Search Box (Desktop) */}
-        <div className="hidden md:flex flex-1 max-w-[600px] mx-4">
-          <form onSubmit={handleSearchSubmit} className="relative w-full flex items-center">
-            <Search size={18} className="absolute left-4 text-slate-400" />
-            <input
-              type="text"
-              placeholder="Search for Movies, Events, Plays, Sports and Activities..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-11 pr-4 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-800 dark:text-slate-100 text-sm focus:outline-none focus:ring-1 focus:ring-brand-orange/50 transition shadow-sm"
-            />
-          </form>
+          <button
+            type="button"
+            onClick={() => setIsLocationModalOpen(true)}
+            className="flex items-center gap-0.5 px-space-sm py-1 bg-surface-container-high/60 dark:bg-slate-800 rounded-full hover:bg-surface-container-high dark:hover:bg-slate-700 transition-colors ml-1 min-h-[32px] max-w-[125px] sm:max-w-none"
+          >
+            <span className="material-symbols-outlined text-[14px] text-primary dark:text-gradient-end shrink-0">
+              location_on
+            </span>
+            <span className="font-label-sm text-label-sm text-on-surface dark:text-slate-100 font-semibold truncate">
+              {selectedCity}
+            </span>
+            <span className="material-symbols-outlined text-[14px] text-on-surface-variant dark:text-slate-400 shrink-0">
+              arrow_drop_down
+            </span>
+          </button>
         </div>
 
-        {/* Header Right Actions */}
-        <div className="flex items-center gap-2 sm:gap-4">
-          {/* Search Toggle Icon (Mobile Only) */}
+        {/* Right: Search, Notifications, Profile */}
+        <div className="flex items-center gap-1 shrink-0">
           <button
-            onClick={() => setIsSearchOpen(!isSearchOpen)}
-            className={`md:hidden p-2 border border-slate-200 dark:border-slate-700 hover:border-brand-orange/40 rounded-lg text-slate-500 dark:text-slate-400 transition ${
-              isSearchOpen ? 'bg-brand-orange/10 text-brand-orange border-brand-orange/40' : ''
+            type="button"
+            aria-label="Search"
+            onClick={() => {
+              setIsSearchOpen((prev) => !prev);
+              setShowNotifications(false);
+              setShowProfileMenu(false);
+            }}
+            className={`w-11 h-11 flex items-center justify-center rounded-full transition-colors ${
+              isSearchOpen
+                ? 'bg-primary-fixed/70 text-primary dark:bg-slate-800 dark:text-gradient-end'
+                : 'hover:bg-surface-container-high/70 dark:hover:bg-slate-800 text-on-surface dark:text-slate-100'
             }`}
-            title="Search Events"
           >
-            <Search size={18} />
-          </button>
-
-          {/* City Selector */}
-          <button
-            onClick={() => setIsLocationModalOpen(true)}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:border-brand-orange/40 text-slate-700 dark:text-slate-350 text-sm font-semibold transition"
-          >
-            <MapPin size={16} className="text-brand-orange shrink-0 animate-bounce-slow" />
-            <span className="max-w-[80px] sm:max-w-none truncate">{selectedCity}</span>
-            <ChevronDown size={14} className="text-slate-400" />
-          </button>
-
-          {/* Theme Toggle */}
-          <button
-            onClick={toggleTheme}
-            className="p-2 border border-slate-200 dark:border-slate-700 hover:border-brand-orange/40 rounded-lg text-slate-500 dark:text-slate-400 transition"
-            title="Toggle Theme"
-          >
-            {theme === 'light' ? <Moon size={18} /> : <Sun size={18} />}
+            <span className="material-symbols-outlined text-[22px]">
+              {isSearchOpen ? 'close' : 'search'}
+            </span>
           </button>
 
           {/* Notifications */}
-          <div className="relative">
+          <div className="relative" ref={notifRef}>
             <button
+              type="button"
+              aria-label="Notifications"
               onClick={() => {
-                setShowNotifications(!showNotifications);
-                if (!showNotifications) markAllNotificationsRead();
+                const next = !showNotifications;
+                setShowNotifications(next);
+                setShowProfileMenu(false);
+                if (next) markAllNotificationsRead();
               }}
-              className="p-2 border border-slate-200 dark:border-slate-700 hover:border-brand-orange/40 rounded-lg text-slate-500 dark:text-slate-400 transition relative"
+              className="relative w-11 h-11 flex items-center justify-center rounded-full hover:bg-surface-container-high/70 dark:hover:bg-slate-800 transition-colors text-on-surface dark:text-slate-100"
             >
-              <Bell size={18} />
+              <span className="material-symbols-outlined text-[22px]">notifications</span>
               {unreadCount > 0 && (
-                <span className="absolute -top-1 -right-1 w-4 h-4 bg-brand-red text-[9px] font-bold text-white rounded-full flex items-center justify-center animate-pulse">
-                  {unreadCount}
-                </span>
+                <span className="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-badge-promoted ring-2 ring-surface dark:ring-surface-dark" />
               )}
             </button>
 
             {showNotifications && (
-              <div className="absolute right-0 mt-2 w-80 bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-xl shadow-xl z-50 overflow-hidden animate-fade-in">
-                <div className="p-3 bg-slate-50 dark:bg-slate-800 border-b border-slate-100 dark:border-slate-750 flex items-center justify-between">
-                  <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200">Notifications</h3>
-                  <button onClick={() => setShowNotifications(false)} className="text-[10px] font-semibold text-brand-orange">Close</button>
+              <div className="absolute right-0 mt-2 w-80 bg-surface-container-lowest dark:bg-slate-900 rounded-2xl shadow-xl border border-border-subtle dark:border-slate-800 z-50 overflow-hidden animate-fade-in">
+                <div className="px-4 py-3 bg-surface-container-low dark:bg-slate-800 flex items-center justify-between">
+                  <h3 className="font-label-lg text-label-lg text-on-surface dark:text-white">
+                    Notifications
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() => setShowNotifications(false)}
+                    className="font-label-sm text-label-sm text-primary-container hover:underline"
+                  >
+                    Close
+                  </button>
                 </div>
-                <div className="divide-y divide-slate-100 dark:divide-slate-800 max-h-60 overflow-y-auto premium-scrollbar">
+                <div className="divide-y divide-border-subtle dark:divide-slate-800 max-h-64 overflow-y-auto no-scrollbar">
                   {notifications.map((notif) => (
-                    <div key={notif.id} className={`p-3 text-xs transition ${notif.read ? 'opacity-70' : 'bg-brand-orange/5'}`}>
-                      <h4 className="font-bold text-slate-800 dark:text-slate-200 mb-0.5">{notif.title}</h4>
-                      <p className="text-slate-600 dark:text-slate-400 leading-snug">{notif.message}</p>
-                      <span className="text-[10px] text-slate-400 mt-1 block">{notif.time}</span>
+                    <div
+                      key={notif.id}
+                      className={`p-3.5 text-body-sm transition ${
+                        notif.read ? 'opacity-75' : 'bg-primary-fixed/20 dark:bg-slate-800/60'
+                      }`}
+                    >
+                      <h4 className="font-label-md text-label-md text-on-surface dark:text-white mb-0.5">
+                        {notif.title}
+                      </h4>
+                      <p className="text-text-muted dark:text-slate-400 leading-snug">
+                        {notif.message}
+                      </p>
+                      <span className="font-label-badge text-label-badge text-text-muted mt-1.5 block">
+                        {notif.time}
+                      </span>
                     </div>
                   ))}
                 </div>
@@ -160,100 +166,121 @@ const Header = () => {
             )}
           </div>
 
-          {/* User Profile / Login */}
-          {user ? (
-            <div className="flex items-center gap-2">
-              <Link
-                to="/dashboard"
-                className="flex items-center gap-2 border border-slate-200 dark:border-slate-700 hover:border-brand-orange/40 p-1 pr-3 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/50 transition"
-              >
+          {/* Profile / Login Button */}
+          <div className="relative" ref={profileRef}>
+            <button
+              type="button"
+              aria-label={user ? 'Account menu' : 'Sign in'}
+              onClick={() => {
+                if (!user) {
+                  openAuthModal('login');
+                } else {
+                  setShowProfileMenu((prev) => !prev);
+                  setShowNotifications(false);
+                }
+              }}
+              className="w-8 h-8 rounded-full bg-primary flex items-center justify-center ml-0.5 shadow-sm overflow-hidden ring-2 ring-transparent hover:ring-primary-fixed-dim transition-all active:scale-95"
+              title={user ? user.name : 'Sign In'}
+            >
+              {user ? (
                 <img
                   src={user.avatar}
                   alt={user.name}
-                  className="w-7 h-7 rounded-full bg-slate-100 ring-2 ring-brand-orange/30"
+                  className="w-full h-full object-cover"
                 />
-                <span className="text-xs font-bold text-slate-700 dark:text-slate-300 hidden sm:inline max-w-[80px] truncate">
-                  {user.name}
+              ) : (
+                <span className="material-symbols-outlined text-on-primary text-[18px]">
+                  person
                 </span>
-              </Link>
-              <button
-                onClick={logout}
-                className="p-2 border border-slate-200 dark:border-slate-700 hover:border-red-500/50 text-slate-400 hover:text-red-500 rounded-lg transition"
-                title="Logout"
-              >
-                <LogOut size={16} />
-              </button>
-            </div>
-          ) : (
-            <div className="flex gap-2">
-              <button
-                onClick={() => openAuthModal('login')}
-                className="px-4 py-2 border border-brand-orange text-brand-orange hover:bg-brand-orange/5 text-xs font-bold rounded-lg transition shrink-0"
-              >
-                Login
-              </button>
-              <button
-                onClick={() => openAuthModal('register')}
-                className="px-4 py-2 brand-gradient hover:brand-gradient-hover text-white text-xs font-bold rounded-lg transition shadow-sm hidden sm:inline shrink-0"
-              >
-                Register
-              </button>
-            </div>
-          )}
+              )}
+            </button>
+
+            {user && showProfileMenu && (
+              <div className="absolute right-0 mt-2 w-60 bg-surface-container-lowest dark:bg-slate-900 rounded-2xl shadow-xl border border-border-subtle dark:border-slate-800 z-50 overflow-hidden animate-fade-in">
+                <div className="px-4 py-3 bg-surface-container-low dark:bg-slate-800">
+                  <p className="font-label-lg text-label-lg text-on-surface dark:text-white truncate">
+                    {user.name}
+                  </p>
+                  <p className="font-body-sm text-body-sm text-text-muted dark:text-slate-400 truncate">
+                    {user.email}
+                  </p>
+                </div>
+                <div className="p-1.5 flex flex-col gap-0.5">
+                  <Link
+                    to="/dashboard"
+                    onClick={() => setShowProfileMenu(false)}
+                    className="flex items-center gap-2.5 px-3 py-2 rounded-xl font-label-md text-label-md text-on-surface dark:text-slate-200 hover:bg-surface-container-low dark:hover:bg-slate-800 transition"
+                  >
+                    <span className="material-symbols-outlined text-[18px] text-primary">
+                      account_circle
+                    </span>
+                    <span>Profile &amp; Dashboard</span>
+                  </Link>
+                  <Link
+                    to="/dashboard?tab=bookings"
+                    onClick={() => setShowProfileMenu(false)}
+                    className="flex items-center gap-2.5 px-3 py-2 rounded-xl font-label-md text-label-md text-on-surface dark:text-slate-200 hover:bg-surface-container-low dark:hover:bg-slate-800 transition"
+                  >
+                    <span className="material-symbols-outlined text-[18px] text-gradient-mid">
+                      confirmation_number
+                    </span>
+                    <span>My Bookings</span>
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={toggleTheme}
+                    className="flex items-center justify-between px-3 py-2 rounded-xl font-label-md text-label-md text-on-surface dark:text-slate-200 hover:bg-surface-container-low dark:hover:bg-slate-800 transition w-full text-left"
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <span className="material-symbols-outlined text-[18px] text-rating-gold">
+                        {theme === 'light' ? 'dark_mode' : 'light_mode'}
+                      </span>
+                      <span>{theme === 'light' ? 'Dark Mode' : 'Light Mode'}</span>
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      logout();
+                      setShowProfileMenu(false);
+                      navigate('/');
+                    }}
+                    className="flex items-center gap-2.5 px-3 py-2 rounded-xl font-label-md text-label-md text-error hover:bg-error-container/40 dark:hover:bg-red-950/40 transition w-full text-left"
+                  >
+                    <span className="material-symbols-outlined text-[18px]">logout</span>
+                    <span>Sign Out</span>
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
-      {/* Slide-down Search Box (Mobile) */}
+      {/* Expandable Search Bar */}
       {isSearchOpen && (
-        <div className="md:hidden border-t border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 shadow-inner animate-slide-up relative z-50">
-          <div className="max-w-3xl mx-auto">
-            <form onSubmit={handleSearchSubmit} className="relative flex">
-              <input
-                type="text"
-                placeholder="Search for Movies, Events, Plays..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-4 pr-12 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-800 dark:text-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-brand-orange/30 focus:border-brand-orange transition"
-                autoFocus
-              />
-              <button type="submit" className="absolute right-0 top-0 h-full px-4 brand-gradient text-white rounded-r-lg hover:brand-gradient-hover transition">
-                <Search size={16} />
-              </button>
-            </form>
-          </div>
+        <div className="border-t border-border-subtle dark:border-slate-800 bg-surface-container-lowest dark:bg-slate-900 px-margin lg:px-margin-desktop py-3 animate-slide-up">
+          <form onSubmit={handleSearchSubmit} className="max-w-3xl mx-auto relative flex items-center">
+            <span className="material-symbols-outlined text-[18px] text-text-muted absolute left-3.5">
+              search
+            </span>
+            <input
+              type="text"
+              placeholder={`Search concerts, comedy, workshops in ${selectedCity}...`}
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              autoFocus
+              className="w-full pl-10 pr-24 py-2.5 bg-surface-container-low dark:bg-slate-800 rounded-full font-body-md text-body-md text-on-surface dark:text-white placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-gradient-mid/40 transition"
+            />
+            <button
+              type="submit"
+              className="absolute right-1.5 px-4 py-1.5 rounded-full bg-gradient-to-r from-gradient-start to-gradient-end text-on-primary font-label-sm text-label-sm shadow-sm active:scale-95 transition"
+            >
+              Search
+            </button>
+          </form>
         </div>
       )}
-
-      {/* Secondary Sub-Header Navigation (Megaphone, Corporate, Offers, Clock) */}
-      <div className="border-t border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex items-center justify-between flex-wrap gap-2 text-xs font-semibold text-slate-650 dark:text-slate-400">
-          {/* Clock / Calendar on the left */}
-          <div className="flex items-center gap-1.5 text-slate-600 dark:text-slate-400 select-none pr-4 md:border-r md:border-slate-200 md:dark:border-slate-800">
-            <Calendar size={14} className="text-brand-orange shrink-0 animate-pulse" />
-            <span className="font-mono tracking-tight text-slate-700 dark:text-slate-300">{dateTimeStr}</span>
-          </div>
-
-          {/* Navigation links on the right */}
-          <div className="flex items-center gap-4 sm:gap-6">
-            <Link to="/events" className="flex items-center gap-1.5 hover:text-brand-orange transition">
-              <Calendar size={14} className="text-brand-orange shrink-0" />
-              <span>Host Event</span>
-            </Link>
-            <Link to="/events" className="flex items-center gap-1.5 hover:text-brand-orange transition">
-              <Briefcase size={14} className="text-indigo-500 shrink-0" />
-              <span>Corporate</span>
-            </Link>
-            <Link to="/events" className="flex items-center gap-1.5 hover:text-brand-orange transition">
-              <Percent size={14} className="text-emerald-500 shrink-0" />
-              <span>Offers</span>
-            </Link>
-            <Link to="/events" className="flex items-center gap-1.5 hover:text-brand-orange transition">
-              <Gift size={14} className="text-pink-500 shrink-0" />
-              <span>Rewards</span>
-            </Link>
-          </div>
-        </div>
-      </div>
     </header>
   );
 };

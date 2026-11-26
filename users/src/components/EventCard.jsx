@@ -1,9 +1,8 @@
 import React, { useContext } from 'react';
 import { Link } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
-import { Heart } from 'lucide-react';
 
-const EventCard = ({ event }) => {
+const EventCard = ({ event, variant = 'compact' }) => {
   const { wishlist, toggleWishlist, openAuthModal, user } = useContext(AuthContext);
   const isWishlisted = wishlist.includes(event.id);
 
@@ -17,82 +16,152 @@ const EventCard = ({ event }) => {
     toggleWishlist(event.id);
   };
 
-  // Helper to extract day and month abbreviation for the card date strip
-  const formatCardDate = (dateStr) => {
-    // If date is like "24 Aug, 2026", convert it to "Sun, 24 Aug" or just display date prefix
-    const parts = dateStr.split(',');
-    return parts[0]; // e.g. "24 Aug" or "Sun, 28 Jun"
-  };
+  const shortDate = event.date.split(',')[0];
+  const shortTime = event.time.replace(' Onwards', '').split(' - ')[0];
+  const shortVenue = event.venue.split(',')[0];
+
+  if (variant === 'trending') {
+    return (
+      <Link
+        to={`/event/${event.id}`}
+        className="w-64 shrink-0 rounded-2xl bg-surface-container-lowest dark:bg-slate-900 shadow-md overflow-hidden flex flex-col group transition-transform duration-200 active:scale-[0.98]"
+      >
+        <div className="relative w-full h-40 overflow-hidden bg-surface-dark">
+          <img
+            src={event.image}
+            alt={event.title}
+            loading="lazy"
+            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-surface-dark/90 via-transparent to-transparent" />
+
+          {event.promoted && (
+            <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-full bg-badge-promoted text-on-secondary font-label-badge text-label-badge uppercase tracking-wider font-extrabold shadow-sm">
+              PROMOTED
+            </span>
+          )}
+
+          <button
+            type="button"
+            aria-label={isWishlisted ? 'Remove from saved' : 'Save event'}
+            onClick={handleWishlistClick}
+            className="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-surface-dark/40 backdrop-blur-md flex items-center justify-center active:scale-90 transition-transform"
+          >
+            <span
+              className={`material-symbols-outlined text-[18px] transition-colors ${
+                isWishlisted ? 'text-badge-promoted font-variation-fill' : 'text-white'
+              }`}
+            >
+              favorite
+            </span>
+          </button>
+
+          <div className="absolute bottom-2 left-2.5 right-2.5 flex items-center justify-between text-white font-label-sm text-label-sm gap-1">
+            <span className="px-2 py-0.5 rounded bg-surface-dark/60 backdrop-blur-sm truncate">
+              {shortDate} • {shortTime}
+            </span>
+            <span className="px-2 py-0.5 rounded bg-primary/80 backdrop-blur-sm text-[10px] uppercase font-bold tracking-wider shrink-0">
+              {event.category.split(' ')[0]}
+            </span>
+          </div>
+        </div>
+
+        <div className="p-3.5 flex flex-col gap-1.5 flex-1 justify-between">
+          <div>
+            <h3 className="font-headline-sm text-headline-sm text-on-surface dark:text-white font-bold leading-snug line-clamp-1 group-hover:text-primary-container transition-colors">
+              {event.title}
+            </h3>
+            <p className="font-body-sm text-body-sm text-text-muted dark:text-slate-400 flex items-center gap-1 mt-0.5 line-clamp-1">
+              <span className="material-symbols-outlined text-[14px] shrink-0">location_on</span>
+              <span className="truncate">{shortVenue}</span>
+            </p>
+          </div>
+
+          <div className="flex items-center justify-between pt-2 mt-2 bg-surface-container-low/50 dark:bg-slate-800/70 p-2 rounded-xl">
+            <div>
+              <span className="font-label-badge text-label-badge text-text-muted dark:text-slate-400 uppercase block">
+                From
+              </span>
+              <p className="font-label-lg text-label-lg text-on-surface dark:text-white font-extrabold">
+                ₹{event.price.toLocaleString('en-IN')}{' '}
+                <span className="text-body-sm text-text-muted font-normal">onwards</span>
+              </p>
+            </div>
+            <div className="flex items-center gap-1 px-2 py-1 rounded-full bg-rating-gold/15 text-rating-gold font-label-sm text-label-sm font-bold">
+              <span className="material-symbols-outlined text-[14px] font-variation-fill">
+                star
+              </span>
+              <span>{event.rating}</span>
+            </div>
+          </div>
+        </div>
+      </Link>
+    );
+  }
 
   return (
     <Link
       to={`/event/${event.id}`}
-      className="group flex flex-col bg-white dark:bg-slate-900 rounded-xl overflow-hidden premium-card-shadow hover-glow transition-all duration-350 select-none border border-slate-100 dark:border-slate-850"
+      className="rounded-2xl bg-surface-container-lowest dark:bg-slate-900 shadow-sm hover:shadow-md overflow-hidden flex flex-col group active:scale-[0.98] transition-all"
     >
-      {/* Image Container */}
-      <div className="relative aspect-[3/4] w-full overflow-hidden bg-slate-100 dark:bg-slate-800">
-        {/* Promoted Tag */}
-        {event.promoted && (
-          <span className="absolute top-3 left-3 z-10 bg-rose-600 text-white text-[10px] font-extrabold uppercase px-2 py-0.5 rounded shadow">
-            PROMOTED
-          </span>
-        )}
-
-        {/* Wishlist Button */}
-        <button
-          onClick={handleWishlistClick}
-          className="absolute top-3 right-3 z-10 p-2 rounded-full bg-white/80 dark:bg-slate-800/80 hover:bg-white dark:hover:bg-slate-700 shadow-md transition-all active:scale-90"
-        >
-          <Heart
-            size={16}
-            className={`transition duration-300 ${
-              isWishlisted
-                ? 'fill-rose-500 text-rose-500 scale-110'
-                : 'text-slate-600 dark:text-slate-300'
-            }`}
-          />
-        </button>
-
-        {/* Event Banner Image */}
+      <div className="relative w-full h-32 sm:h-40 overflow-hidden bg-surface-dark">
         <img
           src={event.image}
           alt={event.title}
-          className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
           loading="lazy"
+          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
         />
+        <div className="absolute inset-0 bg-gradient-to-t from-surface-dark/80 via-transparent to-transparent" />
 
-        {/* Date Strip at Bottom of Image (matching image 3 style) */}
-        <div className="absolute bottom-0 left-0 right-0 bg-black/90 text-white px-3 py-1.5 text-xs font-semibold font-mono flex items-center justify-between border-t border-white/10">
-          <span>{formatCardDate(event.date)}</span>
-          <span className="text-[10px] uppercase text-brand-orange-light">{event.category}</span>
-        </div>
+        {event.promoted && (
+          <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-badge-promoted text-on-secondary font-label-badge text-label-badge uppercase font-extrabold">
+            Hot
+          </span>
+        )}
+
+        <span className="absolute bottom-2 left-2 px-1.5 py-0.5 rounded bg-surface-dark/70 text-surface-bright font-label-badge text-label-badge truncate max-w-[85%]">
+          {shortDate} • {shortTime}
+        </span>
+
+        <button
+          type="button"
+          aria-label={isWishlisted ? 'Remove from saved' : 'Save event'}
+          onClick={handleWishlistClick}
+          className="absolute top-2 right-2 w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-surface-dark/40 backdrop-blur-md flex items-center justify-center active:scale-90 transition-transform"
+        >
+          <span
+            className={`material-symbols-outlined text-[16px] transition-colors ${
+              isWishlisted ? 'text-badge-promoted font-variation-fill' : 'text-white'
+            }`}
+          >
+            favorite
+          </span>
+        </button>
       </div>
 
-      {/* Card Details */}
-      <div className="p-3 sm:p-4 flex-1 flex flex-col justify-between">
+      <div className="p-3 flex flex-col justify-between flex-1 gap-1">
         <div>
-          {/* Category Tag */}
-          <span className="text-[10px] font-bold text-brand-orange uppercase tracking-wider">
+          <span className="font-label-badge text-label-badge text-primary dark:text-gradient-end uppercase font-bold">
             {event.category}
           </span>
-          {/* Title */}
-          <h3 className="text-sm sm:text-base font-bold text-slate-800 dark:text-slate-100 mt-1 line-clamp-2 leading-snug group-hover:text-brand-orange transition duration-200">
+          <h4 className="font-headline-sm text-headline-sm text-on-surface dark:text-white font-bold line-clamp-1 mt-0.5 group-hover:text-primary-container transition-colors">
             {event.title}
-          </h3>
-          {/* Venue */}
-          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1 truncate">
-            {event.venue.split(',')[0]}
+          </h4>
+          <p className="font-body-sm text-body-sm text-text-muted dark:text-slate-400 line-clamp-1">
+            {shortVenue}
           </p>
         </div>
 
-        {/* Price & Rating Row */}
-        <div className="mt-3 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
-          <span className="text-sm font-extrabold text-slate-850 dark:text-slate-200">
+        <div className="flex items-center justify-between pt-2">
+          <span className="font-label-sm text-label-sm text-on-surface dark:text-white font-extrabold">
             ₹{event.price.toLocaleString('en-IN')}{' '}
-            <span className="text-[10px] font-normal text-slate-400 dark:text-slate-500">onwards</span>
+            <span className="font-normal text-text-muted text-[10px]">onwards</span>
           </span>
-          <div className="flex items-center gap-1 bg-amber-50 dark:bg-amber-950/20 px-1.5 py-0.5 rounded text-[10px] font-bold text-amber-600 dark:text-amber-400">
-            ★ {event.rating}
+          <div className="flex items-center gap-0.5 text-rating-gold font-label-badge text-label-badge font-bold">
+            <span className="material-symbols-outlined text-[12px] font-variation-fill">
+              star
+            </span>
+            <span>{event.rating}</span>
           </div>
         </div>
       </div>

@@ -44,6 +44,37 @@ export const AuthProvider = ({ children }) => {
     { id: 2, title: "Booking Confirmed", message: "Your tickets for Zakir Khan Standup are ready.", time: "1 hour ago", read: true }
   ]);
 
+  const [appliedPromoCode, setAppliedPromoCode] = useState(() => {
+    return localStorage.getItem('eventsghuru_promo') || '';
+  });
+
+  const [theme, setTheme] = useState(() => {
+    return localStorage.getItem('theme') || 'light';
+  });
+
+  useEffect(() => {
+    if (theme === 'dark') {
+      document.documentElement.classList.add('dark');
+      document.body.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+      document.body.classList.remove('dark');
+    }
+    localStorage.setItem('theme', theme);
+  }, [theme]);
+
+  useEffect(() => {
+    if (appliedPromoCode) {
+      localStorage.setItem('eventsghuru_promo', appliedPromoCode);
+    } else {
+      localStorage.removeItem('eventsghuru_promo');
+    }
+  }, [appliedPromoCode]);
+
+  const toggleTheme = () => {
+    setTheme((prev) => (prev === 'light' ? 'dark' : 'light'));
+  };
+
   useEffect(() => {
     if (user) {
       localStorage.setItem('eventsghuru_user', JSON.stringify(user));
@@ -175,7 +206,11 @@ export const AuthProvider = ({ children }) => {
         addBooking,
         notifications,
         markAllNotificationsRead,
-        addNotification
+        addNotification,
+        appliedPromoCode,
+        setAppliedPromoCode,
+        theme,
+        toggleTheme
       }}
     >
       {children}

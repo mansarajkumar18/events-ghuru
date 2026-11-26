@@ -3,20 +3,27 @@ import { useLocation, Link, useNavigate } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
 import { events } from '../data/eventsData';
 import EventCard from '../components/EventCard';
-import { User, Ticket, Heart, Bell, Settings, LogOut, CheckCircle, Mail, Phone, Calendar, ArrowRight, Eye } from 'lucide-react';
 
 const Dashboard = () => {
-  const { user, logout, wishlist, bookings, notifications, updateProfile, openAuthModal } = useContext(AuthContext);
+  const {
+    user,
+    logout,
+    wishlist,
+    bookings,
+    notifications,
+    updateProfile,
+    openAuthModal,
+    theme,
+    toggleTheme,
+  } = useContext(AuthContext);
   const location = useLocation();
   const navigate = useNavigate();
 
-  // Selected tab based on URL query or default to 'profile'
   const [activeTab, setActiveTab] = useState('profile');
   const [profileName, setProfileName] = useState('');
   const [profilePhone, setProfilePhone] = useState('');
   const [profileSuccess, setProfileSuccess] = useState('');
 
-  // Setting preferences
   const [prefNotification, setPrefNotification] = useState(true);
   const [prefLanguage, setPrefLanguage] = useState('English');
 
@@ -25,6 +32,8 @@ const Dashboard = () => {
     const tabParam = searchParams.get('tab');
     if (tabParam) {
       setActiveTab(tabParam);
+    } else {
+      setActiveTab('profile');
     }
   }, [location.search]);
 
@@ -35,16 +44,22 @@ const Dashboard = () => {
     }
   }, [user]);
 
-  // Redirect to home if not logged in
   if (!user) {
     return (
-      <div className="max-w-7xl mx-auto px-4 py-20 text-center space-y-4">
-        <span className="text-5xl select-none">🔒</span>
-        <h2 className="text-xl font-bold">Access Denied</h2>
-        <p className="text-slate-400">Please sign in to view your account dashboard.</p>
+      <div className="max-w-7xl mx-auto px-margin py-16 text-center space-y-4">
+        <div className="w-16 h-16 rounded-2xl bg-primary-fixed text-primary flex items-center justify-center mx-auto">
+          <span className="material-symbols-outlined text-[32px]">lock</span>
+        </div>
+        <h2 className="font-headline-lg text-headline-lg text-on-surface dark:text-white">
+          Sign in to EventsGhuru
+        </h2>
+        <p className="font-body-md text-body-md text-text-muted max-w-sm mx-auto">
+          Please sign in to access your profile, booked e-tickets, saved events, and preferences.
+        </p>
         <button
+          type="button"
           onClick={() => openAuthModal('login')}
-          className="px-5 py-2 text-white brand-gradient rounded-xl font-bold"
+          className="px-6 py-3 rounded-full text-on-primary font-label-lg text-label-lg bg-gradient-to-r from-gradient-start via-gradient-mid to-gradient-end shadow-md active:scale-95 transition min-h-[44px]"
         >
           Sign In Now
         </button>
@@ -61,146 +76,146 @@ const Dashboard = () => {
     }
   };
 
-  // Find events in wishlist
   const wishlistedEvents = events.filter((e) => wishlist.includes(e.id));
+  const unreadCount = notifications.filter((n) => !n.read).length;
 
-  // Simulated ticket PDF print
   const handlePrintTicket = (bookingCode) => {
     alert(`Downloading Ticket PDF for booking ${bookingCode}...`);
   };
 
+  const tabs = [
+    { id: 'profile', label: 'Profile', icon: 'person' },
+    {
+      id: 'bookings',
+      label: 'My Bookings',
+      icon: 'confirmation_number',
+      badge: bookings.length > 0 ? bookings.length : null,
+      badgeClass: 'bg-primary-fixed text-primary',
+    },
+    {
+      id: 'wishlist',
+      label: 'Saved',
+      icon: 'favorite',
+      badge: wishlist.length > 0 ? wishlist.length : null,
+      badgeClass: 'bg-secondary-fixed text-secondary',
+    },
+    {
+      id: 'notifications',
+      label: 'Alerts',
+      icon: 'notifications',
+      badge: unreadCount > 0 ? unreadCount : null,
+      badgeClass: 'bg-badge-promoted text-white',
+    },
+    { id: 'settings', label: 'Preferences', icon: 'tune' },
+  ];
+
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 select-none">
-      
-      {/* Upper Dashboard header banner */}
-      <div className="bg-gradient-to-br from-slate-900 to-slate-950 text-white rounded-3xl p-6 sm:p-8 flex flex-col sm:flex-row items-center justify-between gap-6 mb-10 shadow border border-slate-800">
+    <div className="max-w-7xl mx-auto px-margin lg:px-margin-desktop py-space-lg select-none">
+      {/* Upper Dashboard Banner */}
+      <div className="bg-surface-dark text-white rounded-3xl p-5 sm:p-8 flex flex-col sm:flex-row items-center justify-between gap-5 mb-6 shadow-lg">
         <div className="flex items-center gap-4 text-center sm:text-left flex-col sm:flex-row">
           <img
             src={user.avatar}
             alt={user.name}
-            className="w-20 h-20 rounded-full bg-slate-800 border-2 border-brand-orange ring-4 ring-brand-orange/20"
+            className="w-18 h-18 sm:w-20 sm:h-20 rounded-full bg-slate-800 ring-4 ring-gradient-mid/30 object-cover"
           />
           <div>
-            <h1 className="text-xl sm:text-2xl font-black font-display tracking-tight">{user.name}</h1>
-            <p className="text-xs text-slate-400 mt-1 flex items-center gap-1 justify-center sm:justify-start">
-              <Mail size={12} className="text-brand-orange shrink-0" /> {user.email}
+            <h1 className="font-headline-lg-mobile sm:font-headline-lg text-headline-lg-mobile sm:text-headline-lg text-white font-extrabold tracking-tight">
+              {user.name}
+            </h1>
+            <p className="font-body-sm text-body-sm text-white/75 mt-1 flex items-center gap-1 justify-center sm:justify-start">
+              <span className="material-symbols-outlined text-[14px] text-gradient-end">
+                mail
+              </span>
+              <span>{user.email}</span>
             </p>
-            <p className="text-[10px] text-slate-500 mt-1 uppercase tracking-widest font-semibold">Member since {user.joinDate}</p>
+            <span className="inline-block mt-2 px-2.5 py-0.5 rounded-full bg-white/10 font-label-badge text-label-badge uppercase tracking-widest text-gradient-end">
+              Member since {user.joinDate}
+            </span>
           </div>
         </div>
 
         <button
+          type="button"
           onClick={() => {
             logout();
             navigate('/');
           }}
-          className="flex items-center gap-1.5 px-4 py-2 border border-white/20 hover:border-red-500 hover:text-red-500 text-white text-xs font-bold rounded-xl transition"
+          className="flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-white/10 hover:bg-badge-promoted text-white font-label-sm text-label-sm transition min-h-[44px]"
         >
-          <LogOut size={14} />
+          <span className="material-symbols-outlined text-[16px]">logout</span>
           <span>Sign Out</span>
         </button>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
-        
-        {/* LEFT NAV PANEL SIDEBAR */}
-        <div className="lg:col-span-1 bg-white dark:bg-slate-900 border border-slate-150 dark:border-slate-850 p-4 rounded-2xl shadow-sm h-fit space-y-1">
-          <button
-            onClick={() => navigate('/dashboard?tab=profile')}
-            className={`w-full flex items-center gap-2.5 px-4 py-3 text-xs font-bold rounded-xl transition ${
-              activeTab === 'profile'
-                ? 'bg-brand-orange/10 text-brand-orange'
-                : 'text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800'
-            }`}
-          >
-            <User size={16} />
-            <span>Profile Details</span>
-          </button>
-
-          <button
-            onClick={() => navigate('/dashboard?tab=bookings')}
-            className={`w-full flex items-center justify-between px-4 py-3 text-xs font-bold rounded-xl transition ${
-              activeTab === 'bookings'
-                ? 'bg-brand-orange/10 text-brand-orange'
-                : 'text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800'
-            }`}
-          >
-            <span className="flex items-center gap-2.5">
-              <Ticket size={16} />
-              <span>My Bookings</span>
-            </span>
-            {bookings.length > 0 && (
-              <span className="bg-brand-orange/20 text-brand-orange text-[10px] px-2 py-0.5 rounded-full font-bold">
-                {bookings.length}
-              </span>
-            )}
-          </button>
-
-          <button
-            onClick={() => navigate('/dashboard?tab=wishlist')}
-            className={`w-full flex items-center justify-between px-4 py-3 text-xs font-bold rounded-xl transition ${
-              activeTab === 'wishlist'
-                ? 'bg-brand-orange/10 text-brand-orange'
-                : 'text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800'
-            }`}
-          >
-            <span className="flex items-center gap-2.5">
-              <Heart size={16} />
-              <span>Wishlist</span>
-            </span>
-            {wishlist.length > 0 && (
-              <span className="bg-rose-500/20 text-rose-500 text-[10px] px-2 py-0.5 rounded-full font-bold">
-                {wishlist.length}
-              </span>
-            )}
-          </button>
-
-          <button
-            onClick={() => navigate('/dashboard?tab=notifications')}
-            className={`w-full flex items-center justify-between px-4 py-3 text-xs font-bold rounded-xl transition ${
-              activeTab === 'notifications'
-                ? 'bg-brand-orange/10 text-brand-orange'
-                : 'text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800'
-            }`}
-          >
-            <span className="flex items-center gap-2.5">
-              <Bell size={16} />
-              <span>Notifications</span>
-            </span>
-            {notifications.filter(n => !n.read).length > 0 && (
-              <span className="bg-red-500 text-white text-[9px] px-1.5 py-0.5 rounded-full font-bold">
-                {notifications.filter(n => !n.read).length}
-              </span>
-            )}
-          </button>
-
-          <button
-            onClick={() => navigate('/dashboard?tab=settings')}
-            className={`w-full flex items-center gap-2.5 px-4 py-3 text-xs font-bold rounded-xl transition ${
-              activeTab === 'settings'
-                ? 'bg-brand-orange/10 text-brand-orange'
-                : 'text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800'
-            }`}
-          >
-            <Settings size={16} />
-            <span>Preferences</span>
-          </button>
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+        {/* Mobile Horizontal Tabs / Desktop Sidebar */}
+        <div className="lg:col-span-1">
+          <div className="flex lg:flex-col gap-2 overflow-x-auto no-scrollbar pb-1 lg:bg-surface-container-lowest lg:dark:bg-slate-900 lg:p-3 lg:rounded-2xl lg:shadow-sm">
+            {tabs.map((tab) => {
+              const isActive = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() =>
+                    navigate(
+                      tab.id === 'profile'
+                        ? '/dashboard'
+                        : `/dashboard?tab=${tab.id}`
+                    )
+                  }
+                  className={`flex items-center justify-between gap-2 px-4 py-2.5 lg:py-3 rounded-full lg:rounded-xl font-label-md text-label-md shrink-0 transition ${
+                    isActive
+                      ? 'bg-gradient-to-r from-gradient-start to-gradient-end text-on-primary shadow-sm'
+                      : 'bg-surface-container-lowest dark:bg-slate-900 lg:bg-transparent text-on-surface dark:text-slate-300 hover:bg-surface-container-low dark:hover:bg-slate-800'
+                  }`}
+                >
+                  <span className="flex items-center gap-2">
+                    <span
+                      className={`material-symbols-outlined text-[18px] ${
+                        isActive ? 'font-variation-fill' : ''
+                      }`}
+                    >
+                      {tab.icon}
+                    </span>
+                    <span className="whitespace-nowrap">{tab.label}</span>
+                  </span>
+                  {tab.badge !== undefined && tab.badge !== null && (
+                    <span
+                      className={`px-2 py-0.5 rounded-full font-label-badge text-label-badge ${
+                        isActive ? 'bg-white/25 text-white' : tab.badgeClass
+                      }`}
+                    >
+                      {tab.badge}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
-        {/* RIGHT COLUMN DYNAMIC VIEW */}
+        {/* Dynamic Tab View */}
         <div className="lg:col-span-3">
-          
-          {/* TAB 1: EDIT PROFILE */}
+          {/* TAB 1: PROFILE */}
           {activeTab === 'profile' && (
-            <div className="bg-white dark:bg-slate-900 border border-slate-150 dark:border-slate-850 p-6 rounded-2xl shadow-sm space-y-6 animate-fade-in">
+            <div className="bg-surface-container-lowest dark:bg-slate-900 p-5 sm:p-6 rounded-2xl shadow-sm space-y-5 animate-fade-in">
               <div>
-                <h3 className="text-base font-bold text-slate-850 dark:text-white border-l-3 border-brand-orange pl-3">Profile Details</h3>
-                <p className="text-xs text-slate-400 mt-1">Manage and edit your account personal information</p>
+                <h3 className="font-headline-md text-headline-md text-on-surface dark:text-white font-extrabold flex items-center gap-2">
+                  <span className="w-1 h-5 rounded-full bg-gradient-to-b from-gradient-start to-gradient-end" />
+                  <span>Profile Details</span>
+                </h3>
+                <p className="font-body-sm text-body-sm text-text-muted mt-1">
+                  Manage and edit your account personal information
+                </p>
               </div>
 
               {profileSuccess && (
-                <div className="flex items-center gap-2 p-3 bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-250 dark:border-emerald-900/50 rounded-xl text-emerald-600 dark:text-emerald-450 text-xs">
-                  <CheckCircle size={16} />
+                <div className="flex items-center gap-2 p-3 bg-emerald-500/10 rounded-xl text-emerald-600 dark:text-emerald-400 font-label-sm text-label-sm">
+                  <span className="material-symbols-outlined text-[18px]">
+                    check_circle
+                  </span>
                   <span>{profileSuccess}</span>
                 </div>
               )}
@@ -208,39 +223,47 @@ const Dashboard = () => {
               <form onSubmit={handleProfileSave} className="space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1">
-                    <label className="text-[10px] font-bold text-slate-450 uppercase">Full Name</label>
+                    <label className="font-label-badge text-label-badge text-text-muted uppercase">
+                      Full Name
+                    </label>
                     <input
                       type="text"
                       value={profileName}
                       onChange={(e) => setProfileName(e.target.value)}
-                      className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-205 dark:border-slate-700 rounded-xl text-xs focus:outline-none focus:ring-1 focus:ring-brand-orange text-slate-800 dark:text-slate-100"
+                      className="w-full px-3.5 py-2.5 bg-surface-container-low dark:bg-slate-800 rounded-xl font-body-sm text-body-sm text-on-surface dark:text-white focus:outline-none focus:ring-2 focus:ring-gradient-mid/40"
                     />
                   </div>
                   <div className="space-y-1">
-                    <label className="text-[10px] font-bold text-slate-450 uppercase">Phone Number</label>
+                    <label className="font-label-badge text-label-badge text-text-muted uppercase">
+                      Phone Number
+                    </label>
                     <input
                       type="tel"
                       value={profilePhone}
                       onChange={(e) => setProfilePhone(e.target.value)}
-                      className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-205 dark:border-slate-700 rounded-xl text-xs focus:outline-none focus:ring-1 focus:ring-brand-orange text-slate-800 dark:text-slate-100"
+                      className="w-full px-3.5 py-2.5 bg-surface-container-low dark:bg-slate-800 rounded-xl font-body-sm text-body-sm text-on-surface dark:text-white focus:outline-none focus:ring-2 focus:ring-gradient-mid/40"
                     />
                   </div>
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-[10px] font-bold text-slate-450 uppercase">Email Address (Registered)</label>
+                  <label className="font-label-badge text-label-badge text-text-muted uppercase">
+                    Email Address (Registered)
+                  </label>
                   <input
                     type="email"
                     value={user.email}
                     disabled
-                    className="w-full px-3.5 py-2.5 bg-slate-100 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-750 rounded-xl text-xs text-slate-400 cursor-not-allowed"
+                    className="w-full px-3.5 py-2.5 bg-surface-container-high/50 dark:bg-slate-800/50 rounded-xl font-body-sm text-body-sm text-text-muted cursor-not-allowed"
                   />
-                  <p className="text-[9px] text-slate-400 mt-1">Contact customer support to update your registered email address.</p>
+                  <p className="font-body-sm text-body-sm text-text-muted mt-1">
+                    Contact customer support to update your registered email address.
+                  </p>
                 </div>
 
                 <button
                   type="submit"
-                  className="px-6 py-2.5 text-white font-extrabold rounded-xl brand-gradient hover:brand-gradient-hover hover:scale-[1.01] active:scale-[0.99] transition shadow-md shadow-brand-orange/15 text-xs"
+                  className="px-6 py-2.5 rounded-full text-on-primary font-label-lg text-label-lg bg-gradient-to-r from-gradient-start via-gradient-mid to-gradient-end shadow-md active:scale-95 transition min-h-[44px]"
                 >
                   Save Profile Changes
                 </button>
@@ -250,67 +273,98 @@ const Dashboard = () => {
 
           {/* TAB 2: MY BOOKINGS */}
           {activeTab === 'bookings' && (
-            <div className="space-y-6 animate-fade-in">
+            <div className="space-y-4 animate-fade-in">
               <div>
-                <h3 className="text-base font-bold text-slate-850 dark:text-white border-l-3 border-brand-orange pl-3">My Bookings</h3>
-                <p className="text-xs text-slate-400 mt-1">Review tickets purchased and download print invoices</p>
+                <h3 className="font-headline-md text-headline-md text-on-surface dark:text-white font-extrabold flex items-center gap-2">
+                  <span className="w-1 h-5 rounded-full bg-gradient-to-b from-gradient-start to-gradient-end" />
+                  <span>My Bookings</span>
+                </h3>
+                <p className="font-body-sm text-body-sm text-text-muted mt-1">
+                  Review tickets purchased and download print invoices
+                </p>
               </div>
 
               {bookings.length > 0 ? (
-                <div className="space-y-4">
+                <div className="space-y-3">
                   {bookings.map((booking) => (
                     <div
                       key={booking.id}
-                      className="bg-white dark:bg-slate-900 border border-slate-150 dark:border-slate-850 rounded-2xl overflow-hidden shadow-sm flex flex-col sm:flex-row items-stretch"
+                      className="bg-surface-container-lowest dark:bg-slate-900 rounded-2xl overflow-hidden shadow-sm flex flex-col sm:flex-row items-stretch"
                     >
-                      {/* Event thumbnail */}
-                      <div className="w-full sm:w-1/4 aspect-[4/3] sm:aspect-square shrink-0 bg-slate-100 dark:bg-slate-800">
-                        <img src={booking.eventImage} alt={booking.eventTitle} className="w-full h-full object-cover" />
+                      <div className="w-full sm:w-44 h-36 sm:h-auto shrink-0 bg-surface-dark">
+                        <img
+                          src={booking.eventImage}
+                          alt={booking.eventTitle}
+                          className="w-full h-full object-cover"
+                        />
                       </div>
 
-                      {/* Ticket Details */}
-                      <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between space-y-4 sm:space-y-0">
-                        <div className="space-y-1.5">
-                          <div className="flex justify-between items-start">
-                            <h4 className="text-sm sm:text-base font-extrabold text-slate-850 dark:text-slate-100">{booking.eventTitle}</h4>
-                            <span className="text-[9px] font-extrabold bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 px-2 py-0.5 rounded uppercase">
+                      <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-3">
+                        <div className="space-y-1">
+                          <div className="flex justify-between items-start gap-2">
+                            <h4 className="font-headline-sm text-headline-sm text-on-surface dark:text-white font-bold">
+                              {booking.eventTitle}
+                            </h4>
+                            <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-label-badge text-label-badge uppercase shrink-0">
                               {booking.status}
                             </span>
                           </div>
-                          <div className="flex items-center gap-1.5 text-xs text-slate-400">
-                            <Calendar size={12} className="text-brand-orange shrink-0" />
-                            <span>{booking.eventDate} | {booking.eventTime}</span>
+                          <div className="flex items-center gap-1.5 font-body-sm text-body-sm text-text-muted">
+                            <span className="material-symbols-outlined text-[15px] text-primary dark:text-gradient-end">
+                              calendar_month
+                            </span>
+                            <span>
+                              {booking.eventDate} • {booking.eventTime}
+                            </span>
                           </div>
-                          <p className="text-[10px] text-slate-500 truncate max-w-sm">{booking.eventVenue.split(',')[0]}</p>
+                          <p className="font-body-sm text-body-sm text-text-muted truncate">
+                            {booking.eventVenue.split(',')[0]}
+                          </p>
                         </div>
 
-                        {/* Booking meta info */}
-                        <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex justify-between items-center text-xs flex-wrap gap-2">
+                        <div className="pt-3 border-t border-border-subtle dark:border-slate-800 flex justify-between items-center flex-wrap gap-3">
                           <div>
-                            <span className="text-[9px] font-bold text-slate-400 uppercase">Quantity & Tier</span>
-                            <p className="font-extrabold text-slate-750 dark:text-slate-350">{booking.ticketsCount} Ticket(s) - {booking.seatTier}</p>
+                            <span className="font-label-badge text-label-badge text-text-muted uppercase block">
+                              Quantity &amp; Tier
+                            </span>
+                            <p className="font-label-md text-label-md text-on-surface dark:text-white font-bold">
+                              {booking.ticketsCount} Ticket(s) • {booking.seatTier}
+                            </p>
                           </div>
                           <div>
-                            <span className="text-[9px] font-bold text-slate-400 uppercase">Total Paid</span>
-                            <p className="font-extrabold text-brand-orange">₹{booking.totalPrice.toLocaleString('en-IN')}</p>
+                            <span className="font-label-badge text-label-badge text-text-muted uppercase block">
+                              Total Paid
+                            </span>
+                            <p className="font-label-lg text-label-lg text-primary-container font-extrabold">
+                              ₹{booking.totalPrice.toLocaleString('en-IN')}
+                            </p>
                           </div>
-                          <div className="flex gap-2">
-                            <button
-                              onClick={() => handlePrintTicket(booking.bookingCode)}
-                              className="px-3 py-1.5 border border-slate-205 dark:border-slate-700 hover:border-brand-orange text-slate-600 dark:text-slate-300 hover:text-brand-orange text-[10px] font-bold rounded-lg transition"
-                            >
-                              Download PDF
-                            </button>
-                          </div>
+                          <button
+                            type="button"
+                            onClick={() => handlePrintTicket(booking.bookingCode)}
+                            className="px-4 py-2 rounded-full bg-surface-container-low dark:bg-slate-800 hover:bg-primary-fixed text-primary dark:text-gradient-end font-label-sm text-label-sm transition min-h-[38px]"
+                          >
+                            Download PDF
+                          </button>
                         </div>
                       </div>
                     </div>
                   ))}
                 </div>
               ) : (
-                <div className="text-center py-20 bg-white dark:bg-slate-900 border border-slate-150 dark:border-slate-850 rounded-2xl p-6">
-                  <p className="text-slate-400 text-xs">You haven't booked any event tickets yet.</p>
-                  <Link to="/events" className="text-xs text-brand-orange font-bold hover:underline mt-2 inline-block">Book your first event</Link>
+                <div className="text-center py-16 bg-surface-container-lowest dark:bg-slate-900 rounded-2xl p-6 shadow-sm space-y-3">
+                  <span className="material-symbols-outlined text-[40px] text-text-muted">
+                    confirmation_number
+                  </span>
+                  <p className="font-body-md text-body-md text-text-muted">
+                    You haven&apos;t booked any event tickets yet.
+                  </p>
+                  <Link
+                    to="/events"
+                    className="inline-block px-5 py-2 rounded-full bg-gradient-to-r from-gradient-start to-gradient-end text-on-primary font-label-sm text-label-sm"
+                  >
+                    Book your first event
+                  </Link>
                 </div>
               )}
             </div>
@@ -318,22 +372,37 @@ const Dashboard = () => {
 
           {/* TAB 3: WISHLIST */}
           {activeTab === 'wishlist' && (
-            <div className="space-y-6 animate-fade-in">
+            <div className="space-y-4 animate-fade-in">
               <div>
-                <h3 className="text-base font-bold text-slate-850 dark:text-white border-l-3 border-brand-orange pl-3">Wishlist</h3>
-                <p className="text-xs text-slate-400 mt-1 font-semibold">Events you have saved for later bookings</p>
+                <h3 className="font-headline-md text-headline-md text-on-surface dark:text-white font-extrabold flex items-center gap-2">
+                  <span className="w-1 h-5 rounded-full bg-gradient-to-b from-gradient-start to-gradient-end" />
+                  <span>Saved Events</span>
+                </h3>
+                <p className="font-body-sm text-body-sm text-text-muted mt-1">
+                  Events you have saved for later bookings
+                </p>
               </div>
 
               {wishlistedEvents.length > 0 ? (
-                <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-space-sm sm:gap-4">
                   {wishlistedEvents.map((event) => (
-                    <EventCard key={event.id} event={event} />
+                    <EventCard key={event.id} event={event} variant="compact" />
                   ))}
                 </div>
               ) : (
-                <div className="text-center py-20 bg-white dark:bg-slate-900 border border-slate-150 dark:border-slate-850 rounded-2xl p-6">
-                  <p className="text-slate-400 text-xs">Your wishlist is currently empty.</p>
-                  <Link to="/events" className="text-xs text-brand-orange font-bold hover:underline mt-2 inline-block">Explore trending events</Link>
+                <div className="text-center py-16 bg-surface-container-lowest dark:bg-slate-900 rounded-2xl p-6 shadow-sm space-y-3">
+                  <span className="material-symbols-outlined text-[40px] text-text-muted">
+                    favorite_border
+                  </span>
+                  <p className="font-body-md text-body-md text-text-muted">
+                    Your saved wishlist is currently empty.
+                  </p>
+                  <Link
+                    to="/events"
+                    className="inline-block px-5 py-2 rounded-full bg-gradient-to-r from-gradient-start to-gradient-end text-on-primary font-label-sm text-label-sm"
+                  >
+                    Explore trending events
+                  </Link>
                 </div>
               )}
             </div>
@@ -341,22 +410,46 @@ const Dashboard = () => {
 
           {/* TAB 4: NOTIFICATIONS */}
           {activeTab === 'notifications' && (
-            <div className="bg-white dark:bg-slate-900 border border-slate-150 dark:border-slate-850 p-6 rounded-2xl shadow-sm space-y-6 animate-fade-in">
+            <div className="bg-surface-container-lowest dark:bg-slate-900 p-5 sm:p-6 rounded-2xl shadow-sm space-y-4 animate-fade-in">
               <div>
-                <h3 className="text-base font-bold text-slate-850 dark:text-white border-l-3 border-brand-orange pl-3">System Notifications</h3>
-                <p className="text-xs text-slate-400 mt-1">Announcements, booking updates, and active alerts</p>
+                <h3 className="font-headline-md text-headline-md text-on-surface dark:text-white font-extrabold flex items-center gap-2">
+                  <span className="w-1 h-5 rounded-full bg-gradient-to-b from-gradient-start to-gradient-end" />
+                  <span>System Notifications</span>
+                </h3>
+                <p className="font-body-sm text-body-sm text-text-muted mt-1">
+                  Announcements, booking updates, and active alerts
+                </p>
               </div>
 
-              <div className="divide-y divide-slate-105 dark:divide-slate-800 space-y-1">
+              <div className="divide-y divide-border-subtle dark:divide-slate-800">
                 {notifications.map((notif) => (
-                  <div key={notif.id} className="py-3.5 flex gap-3 items-start first:pt-0">
-                    <div className={`w-8 h-8 rounded-full shrink-0 flex items-center justify-center text-sm ${notif.read ? 'bg-slate-100 text-slate-500' : 'bg-brand-orange/10 text-brand-orange'}`}>
-                      {notif.title.includes('Booked') ? '🎟️' : '🔔'}
+                  <div
+                    key={notif.id}
+                    className="py-3.5 flex gap-3 items-start first:pt-0 last:pb-0"
+                  >
+                    <div
+                      className={`w-9 h-9 rounded-xl shrink-0 flex items-center justify-center ${
+                        notif.read
+                          ? 'bg-surface-container-low dark:bg-slate-800 text-text-muted'
+                          : 'bg-primary-fixed text-primary'
+                      }`}
+                    >
+                      <span className="material-symbols-outlined text-[18px]">
+                        {notif.title.includes('Booked')
+                          ? 'confirmation_number'
+                          : 'notifications'}
+                      </span>
                     </div>
                     <div>
-                      <h4 className="text-xs font-bold text-slate-800 dark:text-slate-200">{notif.title}</h4>
-                      <p className="text-xs text-slate-500 dark:text-slate-400 leading-snug mt-0.5">{notif.message}</p>
-                      <span className="text-[10px] text-slate-400 mt-1.5 block font-mono">{notif.time}</span>
+                      <h4 className="font-label-md text-label-md text-on-surface dark:text-white font-bold">
+                        {notif.title}
+                      </h4>
+                      <p className="font-body-sm text-body-sm text-text-muted mt-0.5">
+                        {notif.message}
+                      </p>
+                      <span className="font-label-badge text-label-badge text-text-muted mt-1 block">
+                        {notif.time}
+                      </span>
                     </div>
                   </div>
                 ))}
@@ -364,20 +457,51 @@ const Dashboard = () => {
             </div>
           )}
 
-          {/* TAB 5: PREFERENCES / SETTINGS */}
+          {/* TAB 5: PREFERENCES */}
           {activeTab === 'settings' && (
-            <div className="bg-white dark:bg-slate-900 border border-slate-150 dark:border-slate-850 p-6 rounded-2xl shadow-sm space-y-6 animate-fade-in">
+            <div className="bg-surface-container-lowest dark:bg-slate-900 p-5 sm:p-6 rounded-2xl shadow-sm space-y-5 animate-fade-in">
               <div>
-                <h3 className="text-base font-bold text-slate-850 dark:text-white border-l-3 border-brand-orange pl-3">Preferences Settings</h3>
-                <p className="text-xs text-slate-400 mt-1">Configure site alerts, default languages, and preferences</p>
+                <h3 className="font-headline-md text-headline-md text-on-surface dark:text-white font-extrabold flex items-center gap-2">
+                  <span className="w-1 h-5 rounded-full bg-gradient-to-b from-gradient-start to-gradient-end" />
+                  <span>Preferences Settings</span>
+                </h3>
+                <p className="font-body-sm text-body-sm text-text-muted mt-1">
+                  Configure appearance, site alerts, and default language
+                </p>
               </div>
 
-              <div className="space-y-6 text-xs text-slate-700 dark:text-slate-300">
-                {/* Email alerts */}
-                <div className="flex justify-between items-center py-3 border-b border-slate-100 dark:border-slate-800">
+              <div className="space-y-4">
+                {/* Appearance Toggle */}
+                <div className="flex justify-between items-center py-3 border-b border-border-subtle dark:border-slate-800">
                   <div>
-                    <h4 className="font-bold text-slate-850 dark:text-white text-sm">Email Alerts</h4>
-                    <p className="text-[10px] text-slate-400 mt-0.5">Receive booking invoices and event recommendations via email</p>
+                    <h4 className="font-label-lg text-label-lg text-on-surface dark:text-white">
+                      Dark Appearance
+                    </h4>
+                    <p className="font-body-sm text-body-sm text-text-muted mt-0.5">
+                      Switch between light surface and dark slate theme
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={toggleTheme}
+                    className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-surface-container-low dark:bg-slate-800 text-on-surface dark:text-white font-label-sm text-label-sm"
+                  >
+                    <span className="material-symbols-outlined text-[18px] text-rating-gold">
+                      {theme === 'light' ? 'dark_mode' : 'light_mode'}
+                    </span>
+                    <span>{theme === 'light' ? 'Enable Dark' : 'Enable Light'}</span>
+                  </button>
+                </div>
+
+                {/* Email alerts */}
+                <div className="flex justify-between items-center py-3 border-b border-border-subtle dark:border-slate-800">
+                  <div>
+                    <h4 className="font-label-lg text-label-lg text-on-surface dark:text-white">
+                      Email Alerts
+                    </h4>
+                    <p className="font-body-sm text-body-sm text-text-muted mt-0.5">
+                      Receive booking invoices and event recommendations via email
+                    </p>
                   </div>
                   <label className="relative inline-flex items-center cursor-pointer">
                     <input
@@ -386,20 +510,24 @@ const Dashboard = () => {
                       onChange={(e) => setPrefNotification(e.target.checked)}
                       className="sr-only peer"
                     />
-                    <div className="w-9 h-5 bg-slate-200 dark:bg-slate-750 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all dark:border-slate-650 peer-checked:bg-brand-orange"></div>
+                    <div className="w-10 h-6 bg-surface-container-high dark:bg-slate-700 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-gradient-mid" />
                   </label>
                 </div>
 
                 {/* Default language */}
-                <div className="flex justify-between items-center py-3 border-b border-slate-100 dark:border-slate-800">
+                <div className="flex justify-between items-center py-3 border-b border-border-subtle dark:border-slate-800">
                   <div>
-                    <h4 className="font-bold text-slate-850 dark:text-white text-sm">Site Language</h4>
-                    <p className="text-[10px] text-slate-400 mt-0.5">Select your default display layout language</p>
+                    <h4 className="font-label-lg text-label-lg text-on-surface dark:text-white">
+                      Site Language
+                    </h4>
+                    <p className="font-body-sm text-body-sm text-text-muted mt-0.5">
+                      Select your default display layout language
+                    </p>
                   </div>
                   <select
                     value={prefLanguage}
                     onChange={(e) => setPrefLanguage(e.target.value)}
-                    className="px-2 py-1 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs"
+                    className="px-3 py-2 bg-surface-container-low dark:bg-slate-800 rounded-xl font-label-sm text-label-sm text-on-surface dark:text-white focus:outline-none"
                   >
                     <option value="English">English</option>
                     <option value="Tamil">Tamil (தமிழ்)</option>
@@ -407,16 +535,17 @@ const Dashboard = () => {
                   </select>
                 </div>
 
-                <div className="p-4 bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/50 rounded-xl text-amber-600 dark:text-amber-400 text-xs flex gap-2.5">
-                  <span>ℹ️</span>
-                  <p className="leading-snug">
-                    Preferences are saved automatically in your local browser workspace database.
+                <div className="p-4 bg-surface-container-low dark:bg-slate-800 rounded-2xl text-on-surface-variant dark:text-slate-300 font-body-sm text-body-sm flex gap-2.5 items-center">
+                  <span className="material-symbols-outlined text-[20px] text-primary dark:text-gradient-end">
+                    info
+                  </span>
+                  <p>
+                    Preferences are saved automatically in your browser workspace.
                   </p>
                 </div>
               </div>
             </div>
           )}
-
         </div>
       </div>
     </div>

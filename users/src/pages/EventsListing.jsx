@@ -3,34 +3,31 @@ import { useLocation } from 'react-router-dom';
 import { LocationContext } from '../context/LocationContext';
 import { events, cities } from '../data/eventsData';
 import EventCard from '../components/EventCard';
-import { Search, MapPin, Calendar, SlidersHorizontal, RefreshCw, IndianRupee } from 'lucide-react';
 
 const EventsListing = () => {
   const { selectedCity, setSelectedCity } = useContext(LocationContext);
   const location = useLocation();
 
-  // Parsing URL query parameters
   const getQueryParams = () => {
     const searchParams = new URLSearchParams(location.search);
     return {
       category: searchParams.get('category') || '',
       search: searchParams.get('search') || '',
-      date: searchParams.get('date') || ''
+      date: searchParams.get('date') || '',
     };
   };
 
   const params = getQueryParams();
 
-  // State filters
   const [searchFilter, setSearchFilter] = useState(params.search);
   const [selectedCategories, setSelectedCategories] = useState(
     params.category ? [params.category] : []
   );
-  const [dateFilter, setDateFilter] = useState(params.date || 'All'); // 'All' | 'Today' | 'Weekend'
+  const [dateFilter, setDateFilter] = useState(params.date || 'All');
   const [maxPrice, setMaxPrice] = useState(6000);
   const [cityFilter, setCityFilter] = useState(selectedCity);
+  const [showMobileFilters, setShowMobileFilters] = useState(false);
 
-  // Sync state if URL changes
   useEffect(() => {
     const newParams = getQueryParams();
     setSearchFilter(newParams.search);
@@ -38,12 +35,10 @@ const EventsListing = () => {
     setDateFilter(newParams.date || 'All');
   }, [location.search]);
 
-  // Sync city filter when location context updates
   useEffect(() => {
     setCityFilter(selectedCity);
   }, [selectedCity]);
 
-  // Toggle category checkbox
   const handleCategoryChange = (category) => {
     setSelectedCategories((prev) =>
       prev.includes(category)
@@ -52,7 +47,6 @@ const EventsListing = () => {
     );
   };
 
-  // Reset filters
   const handleResetFilters = () => {
     setSearchFilter('');
     setSelectedCategories([]);
@@ -60,26 +54,22 @@ const EventsListing = () => {
     setMaxPrice(6000);
   };
 
-  // Dynamic available categories list based on selected city (or all cities)
   const allCategories = [...new Set(events.map((e) => e.category))];
 
-  // Filtering Logic
   const filteredEvents = events.filter((event) => {
-    // 1. City Filter
     if (cityFilter && event.city.toLowerCase() !== cityFilter.toLowerCase()) {
       return false;
     }
 
-    // 2. Search Query Filter
     if (
       searchFilter &&
       !event.title.toLowerCase().includes(searchFilter.toLowerCase()) &&
-      !event.venue.toLowerCase().includes(searchFilter.toLowerCase())
+      !event.venue.toLowerCase().includes(searchFilter.toLowerCase()) &&
+      !event.category.toLowerCase().includes(searchFilter.toLowerCase())
     ) {
       return false;
     }
 
-    // 3. Category Multi-select Filter
     if (
       selectedCategories.length > 0 &&
       !selectedCategories.includes(event.category)
@@ -87,14 +77,11 @@ const EventsListing = () => {
       return false;
     }
 
-    // 4. Price Filter
     if (event.price > maxPrice) {
       return false;
     }
 
-    // 5. Date Filter (simulating simple mock classifications)
     if (dateFilter === 'Today') {
-      // Simulate today's events: events with date containing "27 Jun" or "28 Jun"
       return event.date.includes('27 Jun') || event.date.includes('28 Jun');
     }
     if (dateFilter === 'Weekend') {
@@ -104,85 +91,127 @@ const EventsListing = () => {
     return true;
   });
 
+  const activeFiltersCount =
+    selectedCategories.length +
+    (dateFilter !== 'All' ? 1 : 0) +
+    (maxPrice < 6000 ? 1 : 0);
+
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 select-none">
-      
-      {/* Search and City Bar */}
-      <div className="flex flex-col md:flex-row gap-4 items-center justify-between pb-6 border-b border-slate-100 dark:border-slate-800 mb-8">
+    <div className="max-w-7xl mx-auto px-margin lg:px-margin-desktop py-space-lg select-none">
+      {/* Header & Search Bar */}
+      <div className="flex flex-col md:flex-row gap-4 md:items-center justify-between pb-5 mb-6 border-b border-border-subtle dark:border-slate-800">
         <div>
-          <h1 className="text-xl sm:text-2xl font-black font-display text-slate-800 dark:text-slate-100">
-            Discover Events in <span className="text-brand-orange">{cityFilter}</span>
+          <h1 className="font-headline-lg-mobile sm:font-headline-lg text-headline-lg-mobile sm:text-headline-lg text-on-surface dark:text-white font-extrabold tracking-tight">
+            Discover Events in{' '}
+            <span className="text-primary-container">{cityFilter}</span>
           </h1>
-          <p className="text-xs text-slate-400 mt-1">Showing {filteredEvents.length} events matching your preferences</p>
+          <p className="font-body-sm text-body-sm text-text-muted dark:text-slate-400 mt-0.5">
+            Showing {filteredEvents.length} experience
+            {filteredEvents.length === 1 ? '' : 's'} matching your preferences
+          </p>
         </div>
 
-        <div className="flex flex-col sm:flex-row gap-3 w-full md:w-auto">
-          {/* Quick Search */}
+        <div className="flex flex-col sm:flex-row gap-2.5 w-full md:w-auto">
           <div className="relative flex-1 sm:w-64">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
+            <span className="material-symbols-outlined text-[18px] text-text-muted absolute left-3.5 top-1/2 -translate-y-1/2">
+              search
+            </span>
             <input
               type="text"
-              placeholder="Search title, artist..."
+              placeholder="Search title, venue..."
               value={searchFilter}
               onChange={(e) => setSearchFilter(e.target.value)}
-              className="w-full pl-9 pr-4 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-brand-orange focus:border-brand-orange transition"
+              className="w-full pl-10 pr-4 py-2.5 bg-surface-container-lowest dark:bg-slate-900 rounded-full shadow-sm font-body-sm text-body-sm text-on-surface dark:text-white placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-gradient-mid/40 transition"
             />
           </div>
 
-          {/* Quick City Dropdown Override */}
-          <div className="relative shrink-0">
-            <MapPin className="absolute left-3.5 top-1/2 -translate-y-1/2 text-brand-orange" size={16} />
-            <select
-              value={cityFilter}
-              onChange={(e) => {
-                setCityFilter(e.target.value);
-                setSelectedCity(e.target.value); // Syncs globally
-              }}
-              className="pl-9 pr-8 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-semibold text-slate-750 dark:text-slate-350 focus:outline-none focus:ring-1 focus:ring-brand-orange focus:border-brand-orange transition appearance-none"
+          <div className="flex gap-2">
+            <div className="relative flex-1 sm:flex-initial shrink-0">
+              <span className="material-symbols-outlined text-[16px] text-primary dark:text-gradient-end absolute left-3.5 top-1/2 -translate-y-1/2">
+                location_on
+              </span>
+              <select
+                value={cityFilter}
+                onChange={(e) => {
+                  setCityFilter(e.target.value);
+                  setSelectedCity(e.target.value);
+                }}
+                className="w-full pl-9 pr-8 py-2.5 bg-surface-container-lowest dark:bg-slate-900 rounded-full shadow-sm font-label-sm text-label-sm text-on-surface dark:text-white focus:outline-none focus:ring-2 focus:ring-gradient-mid/40 transition appearance-none"
+              >
+                <optgroup label="Main Cities">
+                  {cities.main.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </optgroup>
+                <optgroup label="Tamil Nadu Cities">
+                  {cities.tamilnadu.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </optgroup>
+              </select>
+              <span className="material-symbols-outlined text-[16px] text-text-muted absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
+                expand_more
+              </span>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setShowMobileFilters((prev) => !prev)}
+              className="lg:hidden flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-surface-container-high dark:bg-slate-800 text-on-surface dark:text-white font-label-sm text-label-sm shadow-sm active:scale-95 transition"
             >
-              <optgroup label="Main Cities">
-                {cities.main.map((c) => <option key={c} value={c}>{c}</option>)}
-              </optgroup>
-              <optgroup label="Tamil Nadu Cities">
-                {cities.tamilnadu.map((c) => <option key={c} value={c}>{c}</option>)}
-              </optgroup>
-            </select>
-            <span className="absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none text-slate-450">▼</span>
+              <span className="material-symbols-outlined text-[16px] text-primary dark:text-gradient-end">
+                tune
+              </span>
+              <span>Filters{activeFiltersCount > 0 ? ` (${activeFiltersCount})` : ''}</span>
+            </button>
           </div>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
-        
-        {/* SIDEBAR FILTERS PANEL (Desktop display) */}
-        <div className="lg:col-span-1 space-y-6 bg-white dark:bg-slate-900 border border-slate-150 dark:border-slate-850 p-5 rounded-2xl shadow-sm h-fit">
-          <div className="flex justify-between items-center pb-4 border-b border-slate-100 dark:border-slate-800">
-            <h3 className="text-sm font-bold text-slate-850 dark:text-slate-100 flex items-center gap-2">
-              <SlidersHorizontal size={14} className="text-brand-orange" />
-              Filters
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+        {/* FILTERS SIDEBAR */}
+        <aside
+          className={`${
+            showMobileFilters ? 'block' : 'hidden'
+          } lg:block lg:col-span-1 space-y-5 bg-surface-container-lowest dark:bg-slate-900 p-5 rounded-2xl shadow-sm h-fit`}
+        >
+          <div className="flex justify-between items-center pb-3 border-b border-border-subtle dark:border-slate-800">
+            <h3 className="font-headline-sm text-headline-sm text-on-surface dark:text-white font-bold flex items-center gap-2">
+              <span className="material-symbols-outlined text-[18px] text-primary dark:text-gradient-end">
+                tune
+              </span>
+              <span>Filters</span>
             </h3>
             <button
+              type="button"
               onClick={handleResetFilters}
-              className="text-xs font-semibold text-brand-orange hover:text-brand-red flex items-center gap-1 transition"
+              className="font-label-sm text-label-sm text-primary-container hover:underline flex items-center gap-1"
             >
-              <RefreshCw size={10} /> Reset
+              <span className="material-symbols-outlined text-[14px]">refresh</span>
+              <span>Reset</span>
             </button>
           </div>
 
-          {/* Categories Multi-Select */}
-          <div className="space-y-3">
-            <h4 className="text-xs font-bold text-slate-400 uppercase tracking-widest">Categories</h4>
-            <div className="space-y-2 max-h-48 overflow-y-auto premium-scrollbar pr-1">
+          {/* Categories */}
+          <div className="space-y-2.5">
+            <h4 className="font-label-badge text-label-badge text-text-muted uppercase tracking-wider">
+              Categories
+            </h4>
+            <div className="space-y-2 max-h-52 overflow-y-auto no-scrollbar pr-1">
               {allCategories.map((category) => (
                 <label
                   key={category}
-                  className="flex items-center gap-2.5 text-xs text-slate-600 dark:text-slate-350 hover:text-slate-800 dark:hover:text-white cursor-pointer transition"
+                  className="flex items-center gap-2.5 font-body-sm text-body-sm text-on-surface dark:text-slate-300 hover:text-primary-container cursor-pointer transition"
                 >
                   <input
                     type="checkbox"
                     checked={selectedCategories.includes(category)}
                     onChange={() => handleCategoryChange(category)}
-                    className="w-4 h-4 rounded text-brand-orange border-slate-300 focus:ring-brand-orange/40"
+                    className="w-4 h-4 rounded accent-gradient-mid"
                   />
                   <span>{category}</span>
                 </label>
@@ -190,18 +219,21 @@ const EventsListing = () => {
             </div>
           </div>
 
-          {/* Date Quick Filters */}
-          <div className="space-y-3 pt-4 border-t border-slate-100 dark:border-slate-805">
-            <h4 className="text-xs font-bold text-slate-400 uppercase tracking-widest">Date Preference</h4>
+          {/* Date Preference */}
+          <div className="space-y-2.5 pt-4 border-t border-border-subtle dark:border-slate-800">
+            <h4 className="font-label-badge text-label-badge text-text-muted uppercase tracking-wider">
+              Date Preference
+            </h4>
             <div className="flex flex-wrap gap-2">
               {['All', 'Today', 'Weekend'].map((dateOpt) => (
                 <button
                   key={dateOpt}
+                  type="button"
                   onClick={() => setDateFilter(dateOpt)}
-                  className={`px-3 py-1.5 text-xs font-semibold rounded-lg border transition ${
+                  className={`px-3.5 py-1.5 rounded-full font-label-sm text-label-sm transition ${
                     dateFilter === dateOpt
-                      ? 'border-brand-orange bg-brand-orange/5 text-brand-orange'
-                      : 'border-slate-150 dark:border-slate-750 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-850'
+                      ? 'bg-gradient-to-r from-gradient-start to-gradient-end text-on-primary shadow-sm'
+                      : 'bg-surface-container-low dark:bg-slate-800 text-on-surface dark:text-slate-300 hover:bg-surface-container-high'
                   }`}
                 >
                   {dateOpt}
@@ -210,11 +242,15 @@ const EventsListing = () => {
             </div>
           </div>
 
-          {/* Price Range Filter */}
-          <div className="space-y-3 pt-4 border-t border-slate-100 dark:border-slate-805">
+          {/* Max Budget */}
+          <div className="space-y-2.5 pt-4 border-t border-border-subtle dark:border-slate-800">
             <div className="flex justify-between items-center">
-              <h4 className="text-xs font-bold text-slate-400 uppercase tracking-widest">Max Budget</h4>
-              <span className="text-xs font-bold text-brand-orange">₹{maxPrice.toLocaleString('en-IN')}</span>
+              <h4 className="font-label-badge text-label-badge text-text-muted uppercase tracking-wider">
+                Max Budget
+              </h4>
+              <span className="font-label-md text-label-md text-primary-container font-bold">
+                ₹{maxPrice.toLocaleString('en-IN')}
+              </span>
             </div>
             <input
               type="range"
@@ -222,41 +258,45 @@ const EventsListing = () => {
               max="6000"
               step="100"
               value={maxPrice}
-              onChange={(e) => setMaxPrice(parseInt(e.target.value))}
-              className="w-full accent-brand-orange"
+              onChange={(e) => setMaxPrice(parseInt(e.target.value, 10))}
+              className="w-full accent-gradient-mid"
             />
-            <div className="flex justify-between text-[10px] text-slate-400 font-semibold">
+            <div className="flex justify-between font-label-badge text-label-badge text-text-muted">
               <span>₹100</span>
               <span>₹6,000+</span>
             </div>
           </div>
-        </div>
+        </aside>
 
-        {/* EVENTS LIST GRID */}
+        {/* EVENTS GRID */}
         <div className="lg:col-span-3">
           {filteredEvents.length > 0 ? (
-            <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 animate-fade-in">
+            <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-space-sm sm:gap-4 animate-fade-in">
               {filteredEvents.map((event) => (
-                <EventCard key={event.id} event={event} />
+                <EventCard key={event.id} event={event} variant="compact" />
               ))}
             </div>
           ) : (
-            <div className="text-center py-24 bg-white dark:bg-slate-900 border border-slate-150 dark:border-slate-850 rounded-3xl p-8 space-y-4">
-              <span className="text-5xl">🔍</span>
-              <h3 className="text-base font-extrabold text-slate-800 dark:text-slate-200">No Events Found</h3>
-              <p className="text-xs text-slate-400 max-w-sm mx-auto">
-                We couldn't find any events in {cityFilter} matching your filters. Try resetting the filters or modifying selection.
+            <div className="text-center py-20 bg-surface-container-lowest dark:bg-slate-900 rounded-3xl p-8 shadow-sm space-y-4">
+              <div className="w-14 h-14 rounded-2xl bg-primary-fixed text-primary flex items-center justify-center mx-auto">
+                <span className="material-symbols-outlined text-[30px]">search_off</span>
+              </div>
+              <h3 className="font-headline-md text-headline-md text-on-surface dark:text-white font-extrabold">
+                No Events Found
+              </h3>
+              <p className="font-body-sm text-body-sm text-text-muted max-w-sm mx-auto">
+                We couldn&apos;t find any events in {cityFilter} matching your filters. Try resetting filters or switching cities.
               </p>
               <button
+                type="button"
                 onClick={handleResetFilters}
-                className="px-5 py-2 rounded-xl text-xs font-bold text-white brand-gradient hover:brand-gradient-hover transition"
+                className="px-6 py-2.5 rounded-full font-label-lg text-label-lg text-on-primary bg-gradient-to-r from-gradient-start via-gradient-mid to-gradient-end shadow-md active:scale-95 transition"
               >
                 Clear All Filters
               </button>
             </div>
           )}
         </div>
-
       </div>
     </div>
   );
