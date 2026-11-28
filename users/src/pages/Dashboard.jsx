@@ -1,8 +1,9 @@
 import React, { useContext, useState, useEffect } from 'react';
 import { useLocation, Link, useNavigate } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
-import { events } from '../data/eventsData';
+import { PlatformContext } from '../context/PlatformContext';
 import EventCard from '../components/EventCard';
+import TicketPassModal from '../components/TicketPassModal';
 
 const Dashboard = () => {
   const {
@@ -16,10 +17,24 @@ const Dashboard = () => {
     theme,
     toggleTheme,
   } = useContext(AuthContext);
+
+  const {
+    eventsList,
+    organizersList,
+    followedOrganizers,
+    toggleFollowOrganizer,
+    requestBookingRefund,
+    supportTickets,
+    createSupportTicket,
+  } = useContext(PlatformContext);
+
   const location = useLocation();
   const navigate = useNavigate();
 
   const [activeTab, setActiveTab] = useState('profile');
+  const [bookingFilter, setBookingFilter] = useState('All'); // 'All' | 'Confirmed' | 'Refunded'
+  const [selectedPassBooking, setSelectedPassBooking] = useState(null);
+
   const [profileName, setProfileName] = useState('');
   const [profilePhone, setProfilePhone] = useState('');
   const [profileSuccess, setProfileSuccess] = useState('');
@@ -27,14 +42,13 @@ const Dashboard = () => {
   const [prefNotification, setPrefNotification] = useState(true);
   const [prefLanguage, setPrefLanguage] = useState('English');
 
+  const [supportSubject, setSupportSubject] = useState('');
+  const [supportCategory, setSupportCategory] = useState('Ticketing');
+
   useEffect(() => {
     const searchParams = new URLSearchParams(location.search);
     const tabParam = searchParams.get('tab');
-    if (tabParam) {
-      setActiveTab(tabParam);
-    } else {
-      setActiveTab('profile');
-    }
+    setActiveTab(tabParam || 'profile');
   }, [location.search]);
 
   useEffect(() => {
@@ -54,15 +68,23 @@ const Dashboard = () => {
           Sign in to EventsGhuru
         </h2>
         <p className="font-body-md text-body-md text-text-muted max-w-sm mx-auto">
-          Please sign in to access your profile, booked e-tickets, saved events, and preferences.
+          Please sign in to access your profile, QR e-tickets, saved events, and preferences.
         </p>
-        <button
-          type="button"
-          onClick={() => openAuthModal('login')}
-          className="px-6 py-3 rounded-full text-on-primary font-label-lg text-label-lg bg-gradient-to-r from-gradient-start via-gradient-mid to-gradient-end shadow-md active:scale-95 transition min-h-[44px]"
-        >
-          Sign In Now
-        </button>
+        <div className="flex flex-wrap justify-center gap-3">
+          <button
+            type="button"
+            onClick={() => openAuthModal('login')}
+            className="px-6 py-3 rounded-full text-on-primary font-label-lg text-label-lg bg-gradient-to-r from-gradient-start via-gradient-mid to-gradient-end shadow-md active:scale-95 transition min-h-[44px]"
+          >
+            Sign In Now
+          </button>
+          <Link
+            to="/organizer"
+            className="px-6 py-3 rounded-full bg-surface-container-lowest dark:bg-slate-900 text-on-surface dark:text-white font-label-lg text-label-lg shadow-sm"
+          >
+            Open Organizer Portal
+          </Link>
+        </div>
       </div>
     );
   }
@@ -76,18 +98,29 @@ const Dashboard = () => {
     }
   };
 
-  const wishlistedEvents = events.filter((e) => wishlist.includes(e.id));
+  const handleSupportSubmit = (e) => {
+    e.preventDefault();
+    if (!supportSubject.trim()) return;
+    createSupportTicket({ subject: supportSubject.trim(), category: supportCategory });
+    setSupportSubject('');
+  };
+
+  const wishlistedEvents = eventsList.filter((e) => wishlist.includes(e.id));
+  const followedOrgDetails = organizersList.filter((o) =>
+    followedOrganizers.includes(o.id)
+  );
   const unreadCount = notifications.filter((n) => !n.read).length;
 
-  const handlePrintTicket = (bookingCode) => {
-    alert(`Downloading Ticket PDF for booking ${bookingCode}...`);
-  };
+  const filteredBookings = bookings.filter((b) => {
+    if (bookingFilter === 'All') return true;
+    return b.status === bookingFilter;
+  });
 
   const tabs = [
     { id: 'profile', label: 'Profile', icon: 'person' },
     {
       id: 'bookings',
-      label: 'My Bookings',
+      label: 'My Tickets',
       icon: 'confirmation_number',
       badge: bookings.length > 0 ? bookings.length : null,
       badgeClass: 'bg-primary-fixed text-primary',
@@ -106,7 +139,7 @@ const Dashboard = () => {
       badge: unreadCount > 0 ? unreadCount : null,
       badgeClass: 'bg-badge-promoted text-white',
     },
-    { id: 'settings', label: 'Preferences', icon: 'tune' },
+    { id: 'settings', label: 'Preferences & Help', icon: 'tune' },
   ];
 
   return (
@@ -135,21 +168,37 @@ const Dashboard = () => {
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={() => {
-            logout();
-            navigate('/');
-          }}
-          className="flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-white/10 hover:bg-badge-promoted text-white font-label-sm text-label-sm transition min-h-[44px]"
-        >
-          <span className="material-symbols-outlined text-[16px]">logout</span>
-          <span>Sign Out</span>
-        </button>
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          <Link
+            to="/organizer"
+            className="flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-gradient-to-r from-gradient-start to-gradient-end text-white font-label-sm text-label-sm shadow-sm min-h-[40px]"
+          >
+            <span className="material-symbols-outlined text-[16px]">campaign</span>
+            <span>Organizer Hub</span>
+          </Link>
+          <Link
+            to="/admin"
+            className="flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-white/10 hover:bg-white/20 text-white font-label-sm text-label-sm min-h-[40px]"
+          >
+            <span className="material-symbols-outlined text-[16px]">admin_panel_settings</span>
+            <span>Admin Console</span>
+          </Link>
+          <button
+            type="button"
+            onClick={() => {
+              logout();
+              navigate('/');
+            }}
+            className="flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-white/10 hover:bg-badge-promoted text-white font-label-sm text-label-sm transition min-h-[40px]"
+          >
+            <span className="material-symbols-outlined text-[16px]">logout</span>
+            <span>Sign Out</span>
+          </button>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-        {/* Mobile Horizontal Tabs / Desktop Sidebar */}
+        {/* Tabs */}
         <div className="lg:col-span-1">
           <div className="flex lg:flex-col gap-2 overflow-x-auto no-scrollbar pb-1 lg:bg-surface-container-lowest lg:dark:bg-slate-900 lg:p-3 lg:rounded-2xl lg:shadow-sm">
             {tabs.map((tab) => {
@@ -256,9 +305,6 @@ const Dashboard = () => {
                     disabled
                     className="w-full px-3.5 py-2.5 bg-surface-container-high/50 dark:bg-slate-800/50 rounded-xl font-body-sm text-body-sm text-text-muted cursor-not-allowed"
                   />
-                  <p className="font-body-sm text-body-sm text-text-muted mt-1">
-                    Contact customer support to update your registered email address.
-                  </p>
                 </div>
 
                 <button
@@ -271,22 +317,41 @@ const Dashboard = () => {
             </div>
           )}
 
-          {/* TAB 2: MY BOOKINGS */}
+          {/* TAB 2: MY TICKETS / BOOKINGS */}
           {activeTab === 'bookings' && (
             <div className="space-y-4 animate-fade-in">
-              <div>
-                <h3 className="font-headline-md text-headline-md text-on-surface dark:text-white font-extrabold flex items-center gap-2">
-                  <span className="w-1 h-5 rounded-full bg-gradient-to-b from-gradient-start to-gradient-end" />
-                  <span>My Bookings</span>
-                </h3>
-                <p className="font-body-sm text-body-sm text-text-muted mt-1">
-                  Review tickets purchased and download print invoices
-                </p>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h3 className="font-headline-md text-headline-md text-on-surface dark:text-white font-extrabold flex items-center gap-2">
+                    <span className="w-1 h-5 rounded-full bg-gradient-to-b from-gradient-start to-gradient-end" />
+                    <span>My Tickets &amp; Bookings</span>
+                  </h3>
+                  <p className="font-body-sm text-body-sm text-text-muted mt-1">
+                    View QR passes, download PDFs, or request refunds
+                  </p>
+                </div>
+
+                <div className="flex gap-1.5 bg-surface-container-lowest dark:bg-slate-900 p-1 rounded-full shadow-xs">
+                  {['All', 'Confirmed', 'Refunded'].map((statusOpt) => (
+                    <button
+                      key={statusOpt}
+                      type="button"
+                      onClick={() => setBookingFilter(statusOpt)}
+                      className={`px-3 py-1 rounded-full font-label-sm text-label-sm transition ${
+                        bookingFilter === statusOpt
+                          ? 'bg-gradient-to-r from-gradient-start to-gradient-end text-white'
+                          : 'text-text-muted'
+                      }`}
+                    >
+                      {statusOpt}
+                    </button>
+                  ))}
+                </div>
               </div>
 
-              {bookings.length > 0 ? (
+              {filteredBookings.length > 0 ? (
                 <div className="space-y-3">
-                  {bookings.map((booking) => (
+                  {filteredBookings.map((booking) => (
                     <div
                       key={booking.id}
                       className="bg-surface-container-lowest dark:bg-slate-900 rounded-2xl overflow-hidden shadow-sm flex flex-col sm:flex-row items-stretch"
@@ -305,7 +370,13 @@ const Dashboard = () => {
                             <h4 className="font-headline-sm text-headline-sm text-on-surface dark:text-white font-bold">
                               {booking.eventTitle}
                             </h4>
-                            <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-label-badge text-label-badge uppercase shrink-0">
+                            <span
+                              className={`px-2.5 py-0.5 rounded-full font-label-badge text-label-badge uppercase shrink-0 ${
+                                booking.status === 'Refunded'
+                                  ? 'bg-error-container text-on-error-container'
+                                  : 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+                              }`}
+                            >
                               {booking.status}
                             </span>
                           </div>
@@ -318,7 +389,7 @@ const Dashboard = () => {
                             </span>
                           </div>
                           <p className="font-body-sm text-body-sm text-text-muted truncate">
-                            {booking.eventVenue.split(',')[0]}
+                            {booking.eventVenue.split(',')[0]} • Code: {booking.bookingCode}
                           </p>
                         </div>
 
@@ -329,6 +400,9 @@ const Dashboard = () => {
                             </span>
                             <p className="font-label-md text-label-md text-on-surface dark:text-white font-bold">
                               {booking.ticketsCount} Ticket(s) • {booking.seatTier}
+                              {booking.seatIds?.length > 0
+                                ? ` (${booking.seatIds.join(', ')})`
+                                : ''}
                             </p>
                           </div>
                           <div>
@@ -339,13 +413,35 @@ const Dashboard = () => {
                               ₹{booking.totalPrice.toLocaleString('en-IN')}
                             </p>
                           </div>
-                          <button
-                            type="button"
-                            onClick={() => handlePrintTicket(booking.bookingCode)}
-                            className="px-4 py-2 rounded-full bg-surface-container-low dark:bg-slate-800 hover:bg-primary-fixed text-primary dark:text-gradient-end font-label-sm text-label-sm transition min-h-[38px]"
-                          >
-                            Download PDF
-                          </button>
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setSelectedPassBooking(booking)}
+                              className="px-4 py-2 rounded-full bg-gradient-to-r from-gradient-start to-gradient-end text-on-primary font-label-sm text-label-sm shadow-xs flex items-center gap-1 min-h-[38px]"
+                            >
+                              <span className="material-symbols-outlined text-[15px]">
+                                qr_code_2
+                              </span>
+                              <span>View QR Pass</span>
+                            </button>
+                            {booking.status !== 'Refunded' && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if (
+                                    window.confirm(
+                                      `Cancel booking ${booking.bookingCode} and request full refund?`
+                                    )
+                                  ) {
+                                    requestBookingRefund(booking.id);
+                                  }
+                                }}
+                                className="px-3.5 py-2 rounded-full bg-surface-container-low dark:bg-slate-800 hover:bg-error-container text-error font-label-sm text-label-sm transition min-h-[38px]"
+                              >
+                                Refund
+                              </button>
+                            )}
+                          </div>
                         </div>
                       </div>
                     </div>
@@ -357,29 +453,29 @@ const Dashboard = () => {
                     confirmation_number
                   </span>
                   <p className="font-body-md text-body-md text-text-muted">
-                    You haven&apos;t booked any event tickets yet.
+                    No bookings found under {bookingFilter}.
                   </p>
                   <Link
                     to="/events"
                     className="inline-block px-5 py-2 rounded-full bg-gradient-to-r from-gradient-start to-gradient-end text-on-primary font-label-sm text-label-sm"
                   >
-                    Book your first event
+                    Explore Events
                   </Link>
                 </div>
               )}
             </div>
           )}
 
-          {/* TAB 3: WISHLIST */}
+          {/* TAB 3: SAVED & FOLLOWED ORGANIZERS */}
           {activeTab === 'wishlist' && (
-            <div className="space-y-4 animate-fade-in">
+            <div className="space-y-6 animate-fade-in">
               <div>
                 <h3 className="font-headline-md text-headline-md text-on-surface dark:text-white font-extrabold flex items-center gap-2">
                   <span className="w-1 h-5 rounded-full bg-gradient-to-b from-gradient-start to-gradient-end" />
                   <span>Saved Events</span>
                 </h3>
                 <p className="font-body-sm text-body-sm text-text-muted mt-1">
-                  Events you have saved for later bookings
+                  Events you have bookmarked for later
                 </p>
               </div>
 
@@ -390,8 +486,8 @@ const Dashboard = () => {
                   ))}
                 </div>
               ) : (
-                <div className="text-center py-16 bg-surface-container-lowest dark:bg-slate-900 rounded-2xl p-6 shadow-sm space-y-3">
-                  <span className="material-symbols-outlined text-[40px] text-text-muted">
+                <div className="text-center py-12 bg-surface-container-lowest dark:bg-slate-900 rounded-2xl p-6 shadow-sm space-y-3">
+                  <span className="material-symbols-outlined text-[36px] text-text-muted">
                     favorite_border
                   </span>
                   <p className="font-body-md text-body-md text-text-muted">
@@ -405,6 +501,48 @@ const Dashboard = () => {
                   </Link>
                 </div>
               )}
+
+              {/* Followed Organizers */}
+              <div className="space-y-3 pt-2">
+                <h3 className="font-headline-sm text-headline-sm text-on-surface dark:text-white font-extrabold">
+                  Followed Organizers ({followedOrgDetails.length})
+                </h3>
+                {followedOrgDetails.length > 0 ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {followedOrgDetails.map((org) => (
+                      <div
+                        key={org.id}
+                        className="p-4 rounded-2xl bg-surface-container-lowest dark:bg-slate-900 shadow-sm flex items-center justify-between gap-3"
+                      >
+                        <div className="flex items-center gap-3">
+                          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-gradient-start to-gradient-end text-white font-bold flex items-center justify-center">
+                            {org.initials}
+                          </div>
+                          <div>
+                            <p className="font-label-lg text-label-lg text-on-surface dark:text-white">
+                              {org.name}
+                            </p>
+                            <p className="font-body-sm text-body-sm text-text-muted">
+                              ★ {org.rating} • {org.city}
+                            </p>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => toggleFollowOrganizer(org.id, org.name)}
+                          className="px-3 py-1.5 rounded-full bg-surface-container-low dark:bg-slate-800 text-text-muted font-label-sm text-label-sm"
+                        >
+                          Unfollow
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="font-body-sm text-body-sm text-text-muted">
+                    Follow organizers on any event page to get notified of new shows.
+                  </p>
+                )}
+              </div>
             </div>
           )}
 
@@ -457,21 +595,17 @@ const Dashboard = () => {
             </div>
           )}
 
-          {/* TAB 5: PREFERENCES */}
+          {/* TAB 5: PREFERENCES & HELP */}
           {activeTab === 'settings' && (
-            <div className="bg-surface-container-lowest dark:bg-slate-900 p-5 sm:p-6 rounded-2xl shadow-sm space-y-5 animate-fade-in">
-              <div>
-                <h3 className="font-headline-md text-headline-md text-on-surface dark:text-white font-extrabold flex items-center gap-2">
-                  <span className="w-1 h-5 rounded-full bg-gradient-to-b from-gradient-start to-gradient-end" />
-                  <span>Preferences Settings</span>
-                </h3>
-                <p className="font-body-sm text-body-sm text-text-muted mt-1">
-                  Configure appearance, site alerts, and default language
-                </p>
-              </div>
+            <div className="space-y-5 animate-fade-in">
+              <div className="bg-surface-container-lowest dark:bg-slate-900 p-5 sm:p-6 rounded-2xl shadow-sm space-y-4">
+                <div>
+                  <h3 className="font-headline-md text-headline-md text-on-surface dark:text-white font-extrabold flex items-center gap-2">
+                    <span className="w-1 h-5 rounded-full bg-gradient-to-b from-gradient-start to-gradient-end" />
+                    <span>Preferences Settings</span>
+                  </h3>
+                </div>
 
-              <div className="space-y-4">
-                {/* Appearance Toggle */}
                 <div className="flex justify-between items-center py-3 border-b border-border-subtle dark:border-slate-800">
                   <div>
                     <h4 className="font-label-lg text-label-lg text-on-surface dark:text-white">
@@ -493,14 +627,13 @@ const Dashboard = () => {
                   </button>
                 </div>
 
-                {/* Email alerts */}
                 <div className="flex justify-between items-center py-3 border-b border-border-subtle dark:border-slate-800">
                   <div>
                     <h4 className="font-label-lg text-label-lg text-on-surface dark:text-white">
-                      Email Alerts
+                      Email &amp; WhatsApp Alerts
                     </h4>
                     <p className="font-body-sm text-body-sm text-text-muted mt-0.5">
-                      Receive booking invoices and event recommendations via email
+                      Receive booking invoices and event reminders
                     </p>
                   </div>
                   <label className="relative inline-flex items-center cursor-pointer">
@@ -514,40 +647,88 @@ const Dashboard = () => {
                   </label>
                 </div>
 
-                {/* Default language */}
-                <div className="flex justify-between items-center py-3 border-b border-border-subtle dark:border-slate-800">
+                <div className="flex justify-between items-center py-2">
                   <div>
                     <h4 className="font-label-lg text-label-lg text-on-surface dark:text-white">
                       Site Language
                     </h4>
-                    <p className="font-body-sm text-body-sm text-text-muted mt-0.5">
-                      Select your default display layout language
-                    </p>
                   </div>
                   <select
                     value={prefLanguage}
                     onChange={(e) => setPrefLanguage(e.target.value)}
-                    className="px-3 py-2 bg-surface-container-low dark:bg-slate-800 rounded-xl font-label-sm text-label-sm text-on-surface dark:text-white focus:outline-none"
+                    className="px-3 py-2 bg-surface-container-low dark:bg-slate-800 rounded-xl font-label-sm text-label-sm text-on-surface dark:text-white"
                   >
                     <option value="English">English</option>
                     <option value="Tamil">Tamil (தமிழ்)</option>
                     <option value="Hindi">Hindi (हिंदी)</option>
                   </select>
                 </div>
+              </div>
 
-                <div className="p-4 bg-surface-container-low dark:bg-slate-800 rounded-2xl text-on-surface-variant dark:text-slate-300 font-body-sm text-body-sm flex gap-2.5 items-center">
-                  <span className="material-symbols-outlined text-[20px] text-primary dark:text-gradient-end">
-                    info
-                  </span>
-                  <p>
-                    Preferences are saved automatically in your browser workspace.
-                  </p>
+              {/* Support Request Section */}
+              <div className="bg-surface-container-lowest dark:bg-slate-900 p-5 sm:p-6 rounded-2xl shadow-sm space-y-4">
+                <h3 className="font-headline-md text-headline-md text-on-surface dark:text-white font-extrabold flex items-center gap-2">
+                  <span className="w-1 h-5 rounded-full bg-gradient-to-b from-gradient-start to-gradient-end" />
+                  <span>Help &amp; Support Tickets</span>
+                </h3>
+
+                <form onSubmit={handleSupportSubmit} className="flex flex-col sm:flex-row gap-2.5">
+                  <select
+                    value={supportCategory}
+                    onChange={(e) => setSupportCategory(e.target.value)}
+                    className="px-3.5 py-2.5 bg-surface-container-low dark:bg-slate-800 rounded-full font-label-sm text-label-sm"
+                  >
+                    <option value="Ticketing">Ticketing</option>
+                    <option value="Refund">Refund</option>
+                    <option value="Payment">Payment</option>
+                    <option value="Account">Account</option>
+                  </select>
+                  <input
+                    type="text"
+                    placeholder="Describe your issue..."
+                    value={supportSubject}
+                    onChange={(e) => setSupportSubject(e.target.value)}
+                    className="flex-1 px-4 py-2.5 bg-surface-container-low dark:bg-slate-800 rounded-full font-body-sm text-body-sm"
+                  />
+                  <button
+                    type="submit"
+                    className="px-5 py-2.5 rounded-full bg-primary-container text-on-primary font-label-sm text-label-sm shrink-0"
+                  >
+                    Raise Ticket
+                  </button>
+                </form>
+
+                <div className="space-y-2">
+                  {supportTickets.slice(0, 4).map((st) => (
+                    <div
+                      key={st.id}
+                      className="p-3 rounded-xl bg-surface-container-low/70 dark:bg-slate-800/60 flex items-center justify-between gap-3"
+                    >
+                      <div>
+                        <p className="font-label-md text-label-md text-on-surface dark:text-white">
+                          {st.subject}
+                        </p>
+                        <p className="font-body-sm text-body-sm text-text-muted">
+                          {st.id} • {st.category} • {st.createdAt}
+                        </p>
+                      </div>
+                      <span className="px-2.5 py-0.5 rounded-full bg-surface-container-high dark:bg-slate-700 font-label-badge text-label-badge uppercase">
+                        {st.status}
+                      </span>
+                    </div>
+                  ))}
                 </div>
               </div>
             </div>
           )}
         </div>
       </div>
+
+      {/* Digital QR Ticket Pass Modal */}
+      <TicketPassModal
+        booking={selectedPassBooking}
+        onClose={() => setSelectedPassBooking(null)}
+      />
     </div>
   );
 };

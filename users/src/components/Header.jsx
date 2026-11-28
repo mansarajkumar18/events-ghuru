@@ -224,7 +224,27 @@ const Header = () => {
                     <span className="material-symbols-outlined text-[18px] text-gradient-mid">
                       confirmation_number
                     </span>
-                    <span>My Bookings</span>
+                    <span>My Tickets</span>
+                  </Link>
+                  <Link
+                    to="/organizer"
+                    onClick={() => setShowProfileMenu(false)}
+                    className="flex items-center gap-2.5 px-3 py-2 rounded-xl font-label-md text-label-md text-on-surface dark:text-slate-200 hover:bg-surface-container-low dark:hover:bg-slate-800 transition"
+                  >
+                    <span className="material-symbols-outlined text-[18px] text-primary">
+                      campaign
+                    </span>
+                    <span>Organizer Portal</span>
+                  </Link>
+                  <Link
+                    to="/admin"
+                    onClick={() => setShowProfileMenu(false)}
+                    className="flex items-center gap-2.5 px-3 py-2 rounded-xl font-label-md text-label-md text-on-surface dark:text-slate-200 hover:bg-surface-container-low dark:hover:bg-slate-800 transition"
+                  >
+                    <span className="material-symbols-outlined text-[18px] text-secondary">
+                      admin_panel_settings
+                    </span>
+                    <span>Admin Console</span>
                   </Link>
                   <button
                     type="button"

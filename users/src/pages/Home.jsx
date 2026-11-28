@@ -2,21 +2,25 @@ import React, { useContext, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { LocationContext } from '../context/LocationContext';
 import { AuthContext } from '../context/AuthContext';
-import { events, testimonials } from '../data/eventsData';
+import { PlatformContext } from '../context/PlatformContext';
 import EventCard from '../components/EventCard';
 import HeroSlider from '../components/HeroSlider';
 
 const Home = () => {
   const { selectedCity, setSelectedCity, setIsLocationModalOpen } = useContext(LocationContext);
-  const { openAuthModal, appliedPromoCode, setAppliedPromoCode, addNotification } = useContext(AuthContext);
+  const { appliedPromoCode, setAppliedPromoCode, addNotification } = useContext(AuthContext);
+  const { eventsList, organizersList, reviews } = useContext(PlatformContext);
   const navigate = useNavigate();
 
   const [isCityGridOpen, setIsCityGridOpen] = useState(true);
 
-  const cityEvents = events.filter(
+  const publishedEvents = eventsList.filter(
+    (e) => !e.status || e.status === 'Published'
+  );
+  const cityEvents = publishedEvents.filter(
     (e) => e.city.toLowerCase() === selectedCity.toLowerCase()
   );
-  const displayEvents = cityEvents.length > 0 ? cityEvents : events;
+  const displayEvents = cityEvents.length > 0 ? cityEvents : publishedEvents;
 
   const trendingEvents = displayEvents
     .filter((e) => e.promoted || parseFloat(e.rating) >= 4.7)
@@ -26,8 +30,10 @@ const Home = () => {
   const weekendEvents = (
     cityWeekendEvents.length > 0
       ? cityWeekendEvents
-      : events.filter((e) => e.isWeekend)
+      : publishedEvents.filter((e) => e.isWeekend)
   ).slice(0, 4);
+
+  const approvedReviews = reviews.filter((r) => r.status === 'Approved').slice(0, 3);
 
   const vibeCategories = [
     {
@@ -53,37 +59,6 @@ const Home = () => {
       category: 'Sports Events',
       icon: 'sports_cricket',
       bgClass: 'bg-surface-container-high text-primary-container',
-    },
-  ];
-
-  const featuredOrganizers = [
-    {
-      initials: 'B',
-      name: 'BookMyShow',
-      rating: '4.8',
-      eventsCount: '1.2k events',
-      badgeClass: 'bg-gradient-to-tr from-gradient-start to-gradient-end',
-    },
-    {
-      initials: 'P',
-      name: 'Paytm Insider',
-      rating: '4.7',
-      eventsCount: '890 events',
-      badgeClass: 'bg-surface-dark',
-    },
-    {
-      initials: 'E',
-      name: 'Eventurus',
-      rating: '4.9',
-      eventsCount: '340 events',
-      badgeClass: 'bg-primary',
-    },
-    {
-      initials: 'PO',
-      name: 'Purple Octopus',
-      rating: '4.6',
-      eventsCount: '210 events',
-      badgeClass: 'bg-secondary',
     },
   ];
 
@@ -174,7 +149,7 @@ const Home = () => {
           </div>
           <button
             type="button"
-            onClick={() => openAuthModal('register')}
+            onClick={() => navigate('/organizer')}
             className="px-3.5 py-2 rounded-full bg-white text-surface-dark font-label-sm text-label-sm font-bold shrink-0 hover:bg-surface-warm active:scale-95 transition-all min-h-[44px]"
           >
             Join Free →
@@ -352,31 +327,43 @@ const Home = () => {
         </div>
 
         <div className="flex gap-space-sm overflow-x-auto no-scrollbar px-margin lg:px-margin-desktop pb-1">
-          {featuredOrganizers.map((org) => (
-            <div
-              key={org.name}
-              className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl bg-surface-container-lowest dark:bg-slate-900 shadow-sm shrink-0"
-            >
+          {organizersList.map((org, idx) => {
+            const badgeColors = [
+              'bg-gradient-to-tr from-gradient-start to-gradient-end',
+              'bg-surface-dark',
+              'bg-primary',
+              'bg-secondary',
+            ];
+            return (
               <div
-                className={`w-9 h-9 rounded-xl ${org.badgeClass} flex items-center justify-center text-white font-headline-sm text-headline-sm font-bold`}
+                key={org.id}
+                className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl bg-surface-container-lowest dark:bg-slate-900 shadow-sm shrink-0"
               >
-                {org.initials}
-              </div>
-              <div>
-                <div className="flex items-center gap-1">
-                  <p className="font-label-sm text-label-sm text-on-surface dark:text-white font-bold">
-                    {org.name}
-                  </p>
-                  <span className="material-symbols-outlined text-[14px] text-primary dark:text-gradient-end">
-                    check_circle
-                  </span>
+                <div
+                  className={`w-9 h-9 rounded-xl ${
+                    badgeColors[idx % badgeColors.length]
+                  } flex items-center justify-center text-white font-headline-sm text-headline-sm font-bold`}
+                >
+                  {org.initials}
                 </div>
-                <p className="font-body-sm text-body-sm text-rating-gold font-semibold">
-                  ★ {org.rating} • {org.eventsCount}
-                </p>
+                <div>
+                  <div className="flex items-center gap-1">
+                    <p className="font-label-sm text-label-sm text-on-surface dark:text-white font-bold">
+                      {org.name}
+                    </p>
+                    {org.verificationStatus === 'Verified' && (
+                      <span className="material-symbols-outlined text-[14px] text-primary dark:text-gradient-end">
+                        check_circle
+                      </span>
+                    )}
+                  </div>
+                  <p className="font-body-sm text-body-sm text-rating-gold font-semibold">
+                    ★ {org.rating} • {org.eventsCount} events
+                  </p>
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </section>
 
@@ -398,7 +385,7 @@ const Home = () => {
             <div className="pt-1 md:pt-0 shrink-0">
               <button
                 type="button"
-                onClick={() => openAuthModal('register')}
+                onClick={() => navigate('/organizer')}
                 className="w-full md:w-auto px-6 py-3 rounded-full bg-white text-gradient-mid font-label-lg text-label-lg font-bold shadow-md hover:bg-surface-warm active:scale-[0.98] transition-all min-h-[48px]"
               >
                 Become an Organizer
@@ -421,9 +408,9 @@ const Home = () => {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-space-sm">
-          {testimonials.map((t, idx) => (
+          {approvedReviews.map((t, idx) => (
             <div
-              key={idx}
+              key={t.id || idx}
               className="p-4 rounded-2xl bg-surface-container-lowest dark:bg-slate-900 shadow-sm flex flex-col justify-between gap-2"
             >
               <div className="space-y-2">
@@ -445,7 +432,7 @@ const Home = () => {
                   </span>
                 </div>
                 <p className="font-body-md text-body-md text-on-surface-variant dark:text-slate-300 italic leading-relaxed">
-                  “{t.feedback}”
+                  “{t.comment}”
                 </p>
               </div>
               <div className="flex items-center gap-2.5 pt-1">
@@ -456,11 +443,11 @@ const Home = () => {
                       : 'bg-secondary-fixed text-secondary'
                   }`}
                 >
-                  {t.name[0]}
+                  {t.userName[0]}
                 </div>
                 <div className="flex flex-col">
                   <span className="font-label-sm text-label-sm font-bold text-on-surface dark:text-white">
-                    {t.name}
+                    {t.userName}
                   </span>
                   <span className="font-body-sm text-body-sm text-text-muted dark:text-slate-400">
                     {t.city} User

@@ -1,18 +1,20 @@
 import React, { useState, useEffect, useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { LocationContext } from '../context/LocationContext';
-import { events } from '../data/eventsData';
+import { PlatformContext } from '../context/PlatformContext';
 
 const HeroSlider = () => {
   const { selectedCity } = useContext(LocationContext);
+  const { eventsList } = useContext(PlatformContext);
   const [currentIndex, setCurrentIndex] = useState(0);
   const navigate = useNavigate();
 
-  const cityEvents = events.filter(
+  const published = eventsList.filter((e) => !e.status || e.status === 'Published');
+  const cityEvents = published.filter(
     (e) => e.city.toLowerCase() === selectedCity.toLowerCase()
   );
 
-  const sliderEvents = cityEvents.length > 0 ? cityEvents.slice(0, 4) : events.slice(0, 4);
+  const sliderEvents = cityEvents.length > 0 ? cityEvents.slice(0, 4) : published.slice(0, 4);
 
   useEffect(() => {
     setCurrentIndex(0);

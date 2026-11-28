@@ -78,6 +78,16 @@ const Footer = () => {
                   Saved Wishlist
                 </Link>
               </li>
+              <li>
+                <Link to="/organizer" className="hover:text-primary-container transition font-semibold text-primary dark:text-gradient-end">
+                  Organizer Portal
+                </Link>
+              </li>
+              <li>
+                <Link to="/admin" className="hover:text-primary-container transition font-semibold">
+                  Admin Console
+                </Link>
+              </li>
             </ul>
           </div>
 

@@ -34,7 +34,16 @@ export const AuthProvider = ({ children }) => {
         totalPrice: 998,
         bookingDate: "27 Jun, 2026",
         bookingCode: "EGBK-784915",
-        status: "Confirmed"
+        status: "Confirmed",
+        paymentMethod: "UPI",
+        subtotal: 998,
+        convenienceFee: 60,
+        gst: 11,
+        discount: 0,
+        tickets: [
+          { ticketId: "EGTK-784915-1", qrToken: "EGQR-ev-chennai-2-784915-1", seatLabel: "C4", tierName: "Premium Pass", status: "Valid", checkedInAt: null },
+          { ticketId: "EGTK-784915-2", qrToken: "EGQR-ev-chennai-2-784915-2", seatLabel: "C5", tierName: "Premium Pass", status: "Valid", checkedInAt: null }
+        ]
       }
     ];
   });
@@ -203,6 +212,7 @@ export const AuthProvider = ({ children }) => {
         wishlist,
         toggleWishlist,
         bookings,
+        setBookings,
         addBooking,
         notifications,
         markAllNotificationsRead,
